@@ -1,0 +1,24 @@
+{
+ "v": 1,
+ "iter": 250000,
+ "tokenBox": {
+  "iv": "r5BU6sxwKsZHDtcg",
+  "ct": "8wrC2CFHA6yAU0rCXsXWerXDEjTpNhwAEVWWD6fn2WLyflOo5LcFJYEE1wtDLADF2XArmFVEgK8RMOJxVn6TQoO/I4h/CCxZ3lZW1l1P9+SKyJXMX7EUGXZPSlVg2BIUDy795upqEVys83XiVw=="
+ },
+ "tokenExpiry": "",
+ "users": [
+  {
+   "id": "u-mxoqo8xcnmza",
+   "username": "admin",
+   "fullName": "Ban Giám Hiệu (Quản Trị)",
+   "department": "Ban Giám Hiệu",
+   "role": "admin",
+   "canPost": true,
+   "salt": "DpYe7B2QGunanavCM6vkzg==",
+   "wrap": {
+    "iv": "1DgU34P4ku4gc467",
+    "ct": "lPLfwZmiAQ172U/GQw0b3AOrVtFCVPEv9UXDxwdTWm4RevHqtrwM8H/aBCLCmTMR"
+   }
+  }
+ ]
+}

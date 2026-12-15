@@ -1,0 +1,22 @@
+{
+ "v": 1,
+ "posts": [
+  {
+   "id": "pmxoqo8xc",
+   "title": "Chào mừng đến với Cổng thông tin điện tử",
+   "category": "Thông báo chung",
+   "author": "Ban Giám Hiệu (Quản Trị)",
+   "authorUsername": "admin",
+   "department": "Ban Giám Hiệu",
+   "pinned": true,
+   "createdAt": "2026-12-15T13:30:16.752Z",
+   "excerpt": "Cổng thông tin điện tử của Trường THCS Lê Thánh Tông đã hoạt động. Tại đây nhà trường sẽ đăng thông báo, hình ảnh hoạt động và tài liệu học tập.",
+   "text": "Cổng thông tin điện tử của Trường THCS Lê Thánh Tông đã hoạt động. Tại đây nhà trường sẽ đăng thông báo, hình ảnh hoạt động và tài liệu học tập.",
+   "cover": "",
+   "imageCount": 0,
+   "attachments": [],
+   "media": [],
+   "file": "data/bai/pmxoqo8xc.json"
+  }
+ ]
+}
