@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Cài đặt lần đầu - Cổng thông tin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen py-8 px-4">
+<div class="max-w-2xl mx-auto space-y-5">
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+        <h1 class="text-xl font-extrabold text-slate-900"><i class="fa-solid fa-screwdriver-wrench text-blue-700 mr-2"></i>Cài đặt Cổng thông tin lần đầu</h1>
+        <p class="text-sm text-slate-500 mt-1">Trang này tạo tài khoản Quản trị viên đầu tiên và lưu token GitHub (đã mã hóa bằng mật khẩu) vào kho.</p>
+        <div id="testNote" class="hidden mt-3 text-xs bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3">Đang ở CHẾ ĐỘ THỬ (?backend=local): dữ liệu chỉ lưu trong trình duyệt này.</div>
+        <div class="mt-4 text-sm bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+            <div>Kho GitHub: <b id="khoText"></b> · nhánh <b id="nhanhText"></b></div>
+            <div class="text-xs text-slate-500">Sai kho? Sửa 3 dòng đầu của <code>assets/js/config.js</code>, đẩy lên GitHub rồi mở lại trang này.</div>
+        </div>
+    </div>
+
+    <form id="formCaiDat" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <h2 class="font-bold text-slate-900">1. Token GitHub</h2>
+        <p class="text-xs text-slate-500 leading-relaxed">Tạo tại GitHub › Settings › Developer settings › Personal access tokens › <b>Fine-grained tokens</b> › Generate new token:
+            <i>Repository access</i> = Only select repositories → chọn đúng kho trên; <i>Permissions</i> › Repository › <b>Contents: Read and write</b>. Đặt hạn dùng (tối đa 1 năm) và ghi ngày hết hạn vào ô bên dưới để trang nhắc trước.</p>
+        <input type="password" id="token" required autocomplete="off" placeholder="github_pat_..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:border-blue-600">
+        <div class="flex items-center gap-3">
+            <label class="text-xs font-bold uppercase text-slate-600">Ngày hết hạn token</label>
+            <input type="date" id="hetHan" class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+        </div>
+
+        <h2 class="font-bold text-slate-900 pt-2">2. Tài khoản Quản trị viên đầu tiên</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="hoTen" required placeholder="Họ tên (VD: Ban Giám Hiệu)" value="Ban Giám Hiệu (Quản Trị)" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+            <input id="boPhan" required placeholder="Bộ phận" value="Ban Giám Hiệu" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+            <input id="tenDN" required placeholder="Tên đăng nhập (VD: admin)" value="admin" autocomplete="username" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+            <div></div>
+            <input id="matKhau" type="password" required minlength="8" placeholder="Mật khẩu (≥ 8 ký tự)" autocomplete="new-password" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+            <input id="matKhau2" type="password" required minlength="8" placeholder="Nhập lại mật khẩu" autocomplete="new-password" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+        </div>
+
+        <div id="daCaiBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-sm text-amber-900">
+            <b>Kho này đã được cài đặt.</b> Cài lại sẽ <b>thay toàn bộ danh sách tài khoản</b> bằng 1 tài khoản quản trị mới (bài viết và thông tin trường giữ nguyên).
+            Chỉ làm khi quên hết mật khẩu quản trị.
+            <label class="flex items-center gap-2 mt-2"><input type="checkbox" id="dongYCaiLai"> Tôi hiểu, cài lại tài khoản</label>
+        </div>
+
+        <div id="thongBao" class="hidden text-sm rounded-xl p-3"></div>
+        <button type="submit" id="nutCaiDat" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm">Kiểm tra &amp; cài đặt</button>
+    </form>
+</div>
+
+<script src="assets/js/config.js?v=2"></script>
+<script src="assets/js/khoa.js?v=2"></script>
+<script src="assets/js/kho.js?v=2"></script>
+<script src="assets/js/khoi_tao.js?v=2"></script>
+<script>
+'use strict';
+const CFG = window.CONFIG;
+const kho = Kho.moKho(CFG);
+const $ = id => document.getElementById(id);
+$('khoText').textContent = CFG.owner + '/' + CFG.repo;
+$('nhanhText').textContent = CFG.branch;
+if (kho.loai === 'local') { $('testNote').classList.remove('hidden'); $('token').value = 'token-thu'; }
+
+function bao(msg, loai) {
+    const b = $('thongBao');
+    b.className = 'text-sm rounded-xl p-3 ' + (loai === 'ok' ? 'bg-emerald-50 border border-emerald-300 text-emerald-900'
+        : loai === 'loi' ? 'bg-rose-50 border border-rose-300 text-rose-800' : 'bg-slate-50 border border-slate-200 text-slate-700');
+    b.innerHTML = msg;
+    b.classList.remove('hidden');
+}
+
+$('formCaiDat').addEventListener('submit', async e => {
+    e.preventDefault();
+    const token = $('token').value.trim();
+    const admin = { fullName: $('hoTen').value, department: $('boPhan').value, username: $('tenDN').value, password: $('matKhau').value };
+    if (admin.password !== $('matKhau2').value) return bao('Hai lần nhập mật khẩu không khớp.', 'loi');
+    if (admin.password.length < CFG.minPassword) return bao(`Mật khẩu cần ít nhất ${CFG.minPassword} ký tự.`, 'loi');
+    if (!/^[a-z0-9_.-]{3,30}$/.test(admin.username.trim().toLowerCase())) return bao('Tên đăng nhập 3–30 ký tự: chữ không dấu, số, _ . -', 'loi');
+    const nut = $('nutCaiDat');
+    nut.disabled = true;
+    try {
+        bao('Đang kiểm tra token với GitHub…');
+        await kho.kiemTraToken(token);
+        kho.datToken(token);
+        const hienTai = await kho.docTatCa();
+        if (hienTai.users && !$('dongYCaiLai').checked) {
+            $('daCaiBox').classList.remove('hidden');
+            return bao('Kho đã có dữ liệu tài khoản — đọc lưu ý màu vàng rồi đánh dấu đồng ý nếu muốn cài lại.', 'loi');
+        }
+        bao('Đang mã hóa khóa (vài giây)…');
+        const { db } = await KhoiTao.taoUsersDb(admin, token, CFG.pbkdf2Iter, $('hetHan').value);
+        const sua = {
+            [Kho.FILES.users]: () => db,
+            [Kho.FILES.settings]: cu => cu || KhoiTao.macDinhCaiDat()
+        };
+        if (!hienTai.posts) {
+            const bai = KhoiTao.baiChaoMung((hienTai.settings || KhoiTao.macDinhCaiDat()).schoolName, db.users[0]);
+            sua[Kho.FILES.posts] = cu => cu || { v: 1, posts: [bai.muc] };
+            sua[bai.muc.file] = () => bai.noiDung;
+        }
+        bao('Đang lưu lên kho…');
+        await kho.ghi({ message: hienTai.users ? 'Cài lại tài khoản quản trị' : 'Cài đặt Cổng thông tin lần đầu', sua, tien: t => bao(t) });
+        const trangChu = 'index.html' + location.search;
+        bao(`<b>Cài đặt xong!</b> Đăng nhập bằng tài khoản <code>${db.users[0].username}</code> tại <a class="underline font-bold" href="${trangChu}">trang chủ</a>.
+            ${kho.loai === 'local' ? '' : '<br>GitHub Pages cần khoảng 1 phút để cập nhật; nếu trang chủ vẫn báo "chưa cài đặt" thì chờ rồi tải lại.'}`, 'ok');
+        $('token').value = ''; $('matKhau').value = ''; $('matKhau2').value = '';
+    } catch (err) {
+        bao('Lỗi: ' + (err.message || err), 'loi');
+    } finally { nut.disabled = false; kho.datToken(''); }
+});
+</script>
+</body>
+</html>

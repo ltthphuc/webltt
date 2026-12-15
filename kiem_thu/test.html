@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Kiểm thử - Cổng thông tin online</title>
+<style>
+ body { font-family: system-ui, sans-serif; margin: 20px; font-size: 14px; }
+ .ok { color: #047857; } .loi { color: #b91c1c; font-weight: bold; }
+ #tong { font-size: 18px; font-weight: bold; margin: 10px 0; }
+</style>
+</head>
+<body>
+<h1>Kiểm thử Cổng thông tin (GitHub giả lập)</h1>
+<div id="tong">Đang chạy…</div>
+<ol id="ds"></ol>
+
+<script src="../assets/js/config.js?v=1"></script>
+<script>
+// Thu nhỏ số vòng băm để kiểm thử nhanh; trỏ kho tới kho giả
+CONFIG.owner = 'thu'; CONFIG.repo = 'kho'; CONFIG.branch = 'main'; CONFIG.pbkdf2Iter = 2000;
+</script>
+<script src="../assets/js/khoa.js?v=1"></script>
+<script src="../assets/js/loc_html.js?v=1"></script>
+<script src="../assets/js/kho.js?v=1"></script>
+<script src="../assets/js/khoi_tao.js?v=1"></script>
+<script>
+'use strict';
+// =================== GitHub giả lập (chặn fetch) ===================
+const GH = {
+  tokens: new Set(['tok-1']),
+  blobs: {}, trees: {}, commits: {}, ref: null, n: 0,
+  chenTruocPatch: null,          // hàm chạy 1 lần ngay trước PATCH ref (giả lập người khác ghi xen)
+  dem: { patch: 0, patch422: 0 },
+};
+function sha() { return 's' + (++GH.n).toString(16).padStart(8, '0'); }
+function b64(s) { return Khoa.b64(new TextEncoder().encode(s)); }
+(function khoiTaoKho() {
+  const bl = sha(); GH.blobs[bl] = b64('# README\n');
+  const tr = sha(); GH.trees[tr] = { 'README.md': bl };
+  const cm = sha(); GH.commits[cm] = { tree: tr, parents: [] };
+  GH.ref = cm;
+})();
+function cayTaiRef(ref) { const c = GH.commits[ref === 'main' ? GH.ref : ref]; return c ? GH.trees[c.tree] : null; }
+function docTep(path, ref) { const t = cayTaiRef(ref || 'main'); return t && t[path] ? new TextDecoder().decode(Khoa.unb64(GH.blobs[t[path]])) : null; }
+function tra(status, data, raw) {
+  return new Response(raw ? data : JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+}
+// Ghi 1 commit trực tiếp (giả lập người khác)
+function ghiTrucTiep(files) {
+  const cu = cayTaiRef('main'), moi = Object.assign({}, cu);
+  for (const p in files) { const b = sha(); GH.blobs[b] = b64(files[p]); moi[p] = b; }
+  const tr = sha(); GH.trees[tr] = moi;
+  const cm = sha(); GH.commits[cm] = { tree: tr, parents: [GH.ref] };
+  GH.ref = cm;
+}
+const fetchThat = window.fetch;
+window.fetch = async function (url, init) {
+  init = init || {};
+  url = String(url);
+  const method = (init.method || 'GET').toUpperCase();
+  // Trang tĩnh (GitHub Pages / raw): đọc bản mới nhất
+  if (!url.startsWith('https://api.github.com')) {
+    const m = url.match(/(data\/[^?]+)/);
+    if (m) { const v = docTep(decodeURIComponent(m[1])); return v === null ? tra(404, { message: 'Not Found' }) : tra(200, v, true); }
+    return fetchThat(url, init);
+  }
+  const auth = (init.headers && init.headers.Authorization || '').replace('Bearer ', '');
+  if (!GH.tokens.has(auth)) return tra(401, { message: 'Bad credentials' });
+  const path = url.replace('https://api.github.com/repos/thu/kho', '');
+  let body = init.body;
+  if (body instanceof Blob) body = await body.text();
+  body = body ? JSON.parse(body) : null;
+
+  if (path === '' && method === 'GET') return tra(200, { permissions: { push: true }, private: false, full_name: 'thu/kho' });
+  if (path === '/git/ref/heads/main') return tra(200, { object: { sha: GH.ref } });
+  let m;
+  if ((m = path.match(/^\/git\/commits\/(\w+)$/))) return GH.commits[m[1]] ? tra(200, { tree: { sha: GH.commits[m[1]].tree } }) : tra(404, {});
+  if (path === '/git/blobs' && method === 'POST') { const s = sha(); GH.blobs[s] = body.content; return tra(201, { sha: s }); }
+  if (path === '/git/trees' && method === 'POST') {
+    const moi = Object.assign({}, GH.trees[body.base_tree]);
+    for (const e of body.tree) {
+      if (e.sha === null) { if (!(e.path in moi)) return tra(422, { message: 'GitRPC::BadObjectState' }); delete moi[e.path]; }
+      else if (e.content !== undefined) { const s = sha(); GH.blobs[s] = b64(e.content); moi[e.path] = s; }
+      else moi[e.path] = e.sha;
+    }
+    const s = sha(); GH.trees[s] = moi; return tra(201, { sha: s });
+  }
+  if (path === '/git/commits' && method === 'POST') { const s = sha(); GH.commits[s] = { tree: body.tree, parents: body.parents }; return tra(201, { sha: s }); }
+  if (path === '/git/refs/heads/main' && method === 'PATCH') {
+    GH.dem.patch++;
+    if (GH.chenTruocPatch) { const f = GH.chenTruocPatch; GH.chenTruocPatch = null; f(); }
+    if (GH.commits[body.sha].parents[0] !== GH.ref) { GH.dem.patch422++; return tra(422, { message: 'Update is not a fast forward' }); }
+    GH.ref = body.sha; return tra(200, { object: { sha: body.sha } });
+  }
+  if ((m = path.match(/^\/contents\/([^?]+)\?ref=([^&]+)/))) {
+    const v = docTep(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+    return v === null ? tra(404, { message: 'Not Found' }) : tra(200, v, true);
+  }
+  return tra(404, { message: 'Không giả lập: ' + method + ' ' + path });
+};
+
+// =================== Khung kiểm thử ===================
+let dat = 0, truot = 0;
+function ghiKQ(ten, ok, chiTiet) {
+  const li = document.createElement('li');
+  li.className = ok ? 'ok' : 'loi';
+  li.textContent = (ok ? '✔ ' : '✘ ') + ten + (chiTiet ? ' — ' + chiTiet : '');
+  document.getElementById('ds').appendChild(li);
+  ok ? dat++ : truot++;
+}
+async function kt(ten, fn) {
+  try { const r = await fn(); ghiKQ(ten, r !== false, typeof r === 'string' ? r : ''); }
+  catch (e) { ghiKQ(ten, false, e.message); console.error(ten, e); }
+}
+function bang(a, b, ten) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${ten || ''} mong ${JSON.stringify(b)} nhận ${JSON.stringify(a)}`); }
+async function nemLoi(fn) { try { await fn(); return false; } catch (e) { return true; } }
+
+(async function chay() {
+  const kho = Kho.moKho(CONFIG);
+  const F = Kho.FILES;
+  let M, db;
+
+  // ---------- Mã hóa
+  await kt('Khoa: gói/mở khóa M đúng mật khẩu', async () => {
+    const m = Khoa.taoM();
+    const g = await Khoa.goiChoNguoiDung('matkhau123', m, 2000);
+    const m2 = await Khoa.moChoNguoiDung(g, 'matkhau123', 2000);
+    bang(Khoa.b64(m2), Khoa.b64(m));
+  });
+  await kt('Khoa: sai mật khẩu thì không mở được', async () => {
+    const g = await Khoa.goiChoNguoiDung('matkhau123', Khoa.taoM(), 2000);
+    return await nemLoi(() => Khoa.moChoNguoiDung(g, 'matkhau124', 2000));
+  });
+  await kt('Khoa: mật khẩu có dấu tiếng Việt (NFC/NFD) vẫn khớp', async () => {
+    const m = Khoa.taoM();
+    const g = await Khoa.goiChoNguoiDung('Trường học 2026'.normalize('NFD'), m, 2000);
+    await Khoa.moChoNguoiDung(g, 'Trường học 2026'.normalize('NFC'), 2000);
+  });
+  await kt('Khoa: token đóng/mở bằng M', async () => {
+    const m = Khoa.taoM();
+    bang(await Khoa.moToken(m, await Khoa.dongToken(m, 'github_pat_ABC')), 'github_pat_ABC');
+    return await nemLoi(async () => Khoa.moToken(Khoa.taoM(), await Khoa.dongToken(m, 'x')));
+  });
+
+  // ---------- Lọc HTML
+  const L = h => LocHtml.locHtml(h);
+  await kt('Lọc: bỏ <script>, onerror, javascript:', async () => {
+    const r = L('<p onclick="x()">A<script>alert(1)<\/script></p><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">b</a><img src="media/2026/12/p1/anh_01.jpg" onerror="x">');
+    if (/script|onerror|onclick|javascript/i.test(r)) throw new Error(r);
+    if (!r.includes('src="media/2026/12/p1/anh_01.jpg"')) throw new Error('mất ảnh hợp lệ: ' + r);
+  });
+  await kt('Lọc: giữ lớp căn ảnh, bỏ lớp lạ + style', async () => {
+    const r = L('<figure class="article-figure align-left size-md evil" style="position:fixed"><img src="https://a.b/c.jpg"><figcaption>Chú thích</figcaption></figure>');
+    bang(/class="article-figure align-left size-md"/.test(r) && !/style|evil/.test(r), true, r);
+  });
+  await kt('Lọc: bỏ iframe/svg kèm nội dung, giữ chữ của thẻ lạ', async () => {
+    const r = L('<iframe src="https://x"></iframe><svg><script>1<\/script></svg><font color="red">chữ</font><b>đậm</b>');
+    bang(r, 'chữ<b>đậm</b>');
+  });
+  await kt('Lọc: ảnh data: bị bỏ khi đã lưu, giữ khi đang soạn', async () => {
+    const h = '<img src="data:image/png;base64,AAAA">';
+    bang(L(h), '');
+    bang(LocHtml.locHtml(h, true).includes('data:image/png'), true);
+  });
+  await kt('Lọc: chặn đường dẫn media/../ và link tương đối lạ', async () => {
+    bang(L('<img src="media/../data/users.json"><img src="data/users.json">'), '');
+  });
+  await kt('Lọc: link ngoài thêm target=_blank + rel=noopener', async () => {
+    const r = L('<a href="https://moet.gov.vn" target="_self">Bộ GD</a>');
+    bang(r.includes('rel="noopener noreferrer"') && r.includes('target="_blank"'), true, r);
+  });
+
+  // ---------- Cài đặt + đọc
+  await kt('Kho: token sai → lỗi 401 tiếng Việt', async () => {
+    try { await kho.kiemTraToken('sai'); return false; } catch (e) { return e.status === 401 && /Token GitHub/.test(e.message); }
+  });
+  await kt('Cài đặt: tạo users/settings/posts trong 1 commit', async () => {
+    await kho.kiemTraToken('tok-1');
+    kho.datToken('tok-1');
+    const r = await KhoiTao.taoUsersDb({ username: 'Admin', fullName: 'BGH', department: 'BGH', password: 'quantri123' }, 'tok-1', 2000, '2027-12-01');
+    db = r.db; M = r.m;
+    const bai = KhoiTao.baiChaoMung('Trường X', db.users[0]);
+    const refTruoc = GH.ref;
+    await kho.ghi({ message: 'Cài đặt', sua: { [F.users]: () => db, [F.settings]: c => c || KhoiTao.macDinhCaiDat(), [F.posts]: () => ({ v: 1, posts: [bai.muc] }), [bai.muc.file]: () => bai.noiDung } });
+    bang(GH.commits[GH.ref].parents[0], refTruoc, 'đúng 1 commit');
+    const u = JSON.parse(docTep(F.users));
+    bang(u.users[0].username, 'admin');
+    if (JSON.stringify(u).includes('quantri123') || JSON.stringify(u).includes('tok-1')) throw new Error('lộ mật khẩu/token trong users.json');
+    bang(JSON.parse(docTep(F.posts)).posts.length, 1);
+  });
+  await kt('Đăng nhập: mật khẩu mở được token từ users.json công khai', async () => {
+    const u = JSON.parse(docTep(F.users));
+    const m = await Khoa.moChoNguoiDung(u.users[0], 'quantri123', u.iter);
+    bang(await Khoa.moToken(m, u.tokenBox), 'tok-1');
+  });
+  await kt('Đọc: khách (không token) đọc qua trang tĩnh', async () => {
+    kho.datToken('');
+    const d = await kho.docTatCa();
+    kho.datToken('tok-1');
+    bang(!!(d.users && d.settings && d.posts), true);
+  });
+  await kt('Đọc: không đăng nhập thì không ghi được', async () => {
+    kho.datToken('');
+    const r = await nemLoi(() => kho.ghi({ sua: { [F.posts]: x => x } }));
+    kho.datToken('tok-1');
+    return r;
+  });
+
+  // ---------- Đăng bài có ảnh + tệp
+  const anh = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const tep = Khoa.b64(new TextEncoder().encode('Nội dung đề cương'));
+  await kt('Đăng bài: ảnh + tệp + nội dung + mục lục trong 1 commit', async () => {
+    const id = 'pthu1', thu = 'media/2026/12/pthu1/';
+    const muc = { id, title: 'Bài có ảnh', category: 'Góc học tập', createdAt: new Date().toISOString(), imageCount: 1,
+      cover: thu + 'anh_01.png', attachments: [{ name: 'Đề cương.docx', path: thu + 'tep_01_De_cuong.docx' }],
+      media: [thu + 'anh_01.png', thu + 'tep_01_De_cuong.docx'], file: 'data/bai/pthu1.json' };
+    const truoc = GH.ref;
+    const kq = await kho.ghi({ message: 'Đăng bài', them: [{ path: thu + 'anh_01.png', b64: anh }, { path: thu + 'tep_01_De_cuong.docx', b64: tep }],
+      sua: { [muc.file]: () => ({ id, richHtml: '<figure class="article-figure"><img src="' + thu + 'anh_01.png"></figure>', images: [] }),
+             [F.posts]: d => { d.posts.unshift(muc); return d; } } });
+    bang(GH.commits[GH.ref].parents[0], truoc, 'đúng 1 commit');
+    bang(kq[F.posts].posts[0].id, id);
+    const t = cayTaiRef('main');
+    bang(GH.blobs[t[thu + 'anh_01.png']], anh, 'ảnh');
+    bang(docTep(thu + 'tep_01_De_cuong.docx'), 'Nội dung đề cương');
+    bang((await kho.docJson('data/bai/pthu1.json')).id, id);
+  });
+  await kt('Mục lục nhỏ gọn: không chứa nội dung HTML của bài', async () => {
+    return !docTep(F.posts).includes('<figure');
+  });
+  await kt('Đường dẫn tệp: bài mới → raw.githubusercontent, bài cũ → Pages', async () => {
+    bang(kho.urlTep('media/2026/12/a b.png', true), 'https://raw.githubusercontent.com/thu/kho/main/media/2026/12/a%20b.png');
+    bang(kho.urlTep('media/2026/12/a.png', false), 'media/2026/12/a.png');
+  });
+
+  // ---------- Ghi đồng thời
+  await kt('Ghi đồng thời: người khác ghi xen → tự đọc lại, giữ cả 2 bài', async () => {
+    const d0 = GH.dem.patch422;
+    GH.chenTruocPatch = () => {
+      const p = JSON.parse(docTep(F.posts));
+      p.posts.unshift({ id: 'pkhac', title: 'Bài của GV khác' });
+      ghiTrucTiep({ [F.posts]: JSON.stringify(p) });
+    };
+    await kho.ghi({ message: 'Bài của tôi', sua: { [F.posts]: d => { d.posts.unshift({ id: 'ptoi', title: 'Bài của tôi' }); return d; } } });
+    const ids = JSON.parse(docTep(F.posts)).posts.map(p => p.id);
+    bang(GH.dem.patch422 - d0, 1, 'số lần bị từ chối');
+    bang(ids.includes('pkhac') && ids.includes('ptoi'), true, ids.join(','));
+  });
+
+  // ---------- Xóa bài
+  await kt('Xóa bài: xóa luôn ảnh + tệp + file nội dung', async () => {
+    const p = JSON.parse(docTep(F.posts)).posts.find(x => x.id === 'pthu1');
+    await kho.ghi({ message: 'Xóa', sua: { [F.posts]: d => { d.posts = d.posts.filter(x => x.id !== 'pthu1'); return d; } }, xoa: [p.file].concat(p.media) });
+    const t = cayTaiRef('main');
+    bang(Object.keys(t).filter(k => k.includes('pthu1')), []);
+  });
+  await kt('Xóa tệp không còn tồn tại: vẫn lưu được phần còn lại', async () => {
+    await kho.ghi({ message: 'Xóa 2', sua: { [F.posts]: d => { d.posts = d.posts.filter(x => x.id !== 'ptoi'); return d; } }, xoa: ['media/khong_co.png'] });
+    return !JSON.parse(docTep(F.posts)).posts.some(x => x.id === 'ptoi');
+  });
+
+  // ---------- Tài khoản
+  await kt('Thêm giáo viên: đăng nhập được bằng mật khẩu riêng', async () => {
+    const g = await Khoa.goiChoNguoiDung('giaovien99', M, 2000);
+    const gv = KhoiTao.taoNguoiDung({ username: 'gv_a', fullName: 'GV A', department: 'Toán', role: 'teacher', canPost: true }, g);
+    await kho.ghi({ message: 'Thêm GV', sua: { [F.users]: d => { d.users.push(gv); return d; } } });
+    const u = JSON.parse(docTep(F.users));
+    const m = await Khoa.moChoNguoiDung(u.users.find(x => x.username === 'gv_a'), 'giaovien99', u.iter);
+    bang(await Khoa.moToken(m, u.tokenBox), 'tok-1');
+  });
+  await kt('Thay token (hết hạn): mật khẩu cũ vẫn dùng được, ra token mới', async () => {
+    GH.tokens.add('tok-2');
+    const box = await Khoa.dongToken(M, 'tok-2');
+    kho.datToken('tok-2');
+    await kho.ghi({ message: 'Thay token', sua: { [F.users]: d => { d.tokenBox = box; return d; } } });
+    const u = JSON.parse(docTep(F.users));
+    const m = await Khoa.moChoNguoiDung(u.users.find(x => x.username === 'gv_a'), 'giaovien99', u.iter);
+    bang(await Khoa.moToken(m, u.tokenBox), 'tok-2');
+  });
+  await kt('Thu hồi toàn bộ: khóa M cũ (người đã nghỉ giữ lại) không mở được token mới', async () => {
+    GH.tokens.delete('tok-1'); GH.tokens.delete('tok-2'); GH.tokens.add('tok-3');
+    const m2 = Khoa.taoM();
+    const box = await Khoa.dongToken(m2, 'tok-3');
+    const gAdmin = await Khoa.goiChoNguoiDung('quantri123', m2, 2000);
+    kho.datToken('tok-3');
+    await kho.ghi({ message: 'Thu hồi', sua: { [F.users]: d => {
+      d.tokenBox = box;
+      d.users.forEach(u => { if (u.username === 'admin') Object.assign(u, gAdmin); else { u.salt = ''; u.wrap = null; u.needReset = true; } });
+      return d; } } });
+    const u = JSON.parse(docTep(F.users));
+    if (!(await nemLoi(() => Khoa.moToken(M, u.tokenBox)))) throw new Error('M cũ vẫn mở được');
+    const m = await Khoa.moChoNguoiDung(u.users[0], 'quantri123', u.iter);
+    bang(await Khoa.moToken(m, u.tokenBox), 'tok-3');
+  });
+  await kt('Token cũ bị xóa trên GitHub → không ghi được nữa', async () => {
+    kho.datToken('tok-1');
+    const r = await nemLoi(() => kho.ghi({ sua: { [F.posts]: x => x } }));
+    kho.datToken('tok-3');
+    return r;
+  });
+
+  // ---------- Chế độ thử trong trình duyệt
+  await kt('Chế độ thử (local): nạp mẫu + đăng nhập admin/admin1234', async () => {
+    history.replaceState(null, '', '?backend=local');
+    const kl = Kho.moKho(CONFIG);
+    history.replaceState(null, '', location.pathname);
+    bang(kl.loai, 'local');
+    await kl.xoaHet();
+    await KhoiTao.napMau(kl, CONFIG);
+    const d = await kl.docTatCa();
+    const m = await Khoa.moChoNguoiDung(d.users.users[0], 'admin1234', d.users.iter);
+    bang(await Khoa.moToken(m, d.users.tokenBox), 'token-thu');
+    bang(d.users.users.length, 3);
+    await kl.xoaHet();
+  });
+
+  const tong = document.getElementById('tong');
+  tong.textContent = `Kết quả: ${dat}/${dat + truot} đạt` + (truot ? ` — ${truot} LỖI` : ' ✔');
+  tong.className = truot ? 'loi' : 'ok';
+  window.__ketQua = { dat, truot };
+})();
+</script>
+</body>
+</html>

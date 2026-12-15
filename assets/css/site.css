@@ -1,0 +1,156 @@
+body {
+    background-color: #f1f5f9;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+}
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+.fade-in {
+    animation: fadeIn 0.25s ease-out forwards;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+/* Hide scrollbar for horizontal pills on mobile */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* =========================================================
+   RICH CONTENT & FLEXIBLE IMAGE PLACEMENT STYLES
+   ========================================================= */
+.rich-article-content {
+    line-height: 1.75;
+    color: #334155;
+    font-size: 0.925rem;
+    word-wrap: break-word;
+}
+.rich-article-content p {
+    margin-bottom: 0.85rem;
+}
+.rich-article-content::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+/* Image Figure Wrapper inside Editor & Published Posts */
+.article-figure {
+    position: relative;
+    margin: 0.75rem 0;
+    border-radius: 0.85rem;
+    overflow: hidden;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s ease;
+}
+.article-figure img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+}
+.article-figure figcaption {
+    font-size: 0.75rem;
+    color: #64748b;
+    background: #f8fafc;
+    padding: 0.45rem 0.75rem;
+    text-align: center;
+    font-style: italic;
+    border-top: 1px solid #f1f5f9;
+}
+
+/* Alignment Variants */
+.article-figure.align-left {
+    float: left;
+    margin: 0.35rem 1.15rem 0.75rem 0;
+    clear: left;
+}
+.article-figure.align-right {
+    float: right;
+    margin: 0.35rem 0 0.75rem 1.15rem;
+    clear: right;
+}
+.article-figure.align-center {
+    margin-left: auto;
+    margin-right: auto;
+    clear: both;
+    display: table;
+}
+
+/* Width Size Variants */
+.article-figure.size-sm { width: 32%; }
+.article-figure.size-md { width: 48%; }
+.article-figure.size-lg { width: 72%; }
+.article-figure.size-full { width: 100%; clear: both; float: none; }
+
+/* Responsive fallback on small mobile screens so text isn't squished */
+@media (max-width: 540px) {
+    .article-figure.align-left.size-lg,
+    .article-figure.align-right.size-lg {
+        float: none;
+        width: 100%;
+        margin: 0.75rem 0;
+    }
+    .article-figure.size-sm { width: 46%; }
+    .article-figure.size-md { width: 52%; }
+}
+
+/* Multi-Image Grid inside Article */
+.article-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.65rem;
+    margin: 1rem 0;
+    clear: both;
+}
+.article-photo-grid .article-figure {
+    margin: 0 !important;
+    width: 100% !important;
+    float: none !important;
+}
+.article-photo-grid .article-figure img {
+    height: 175px;
+    object-fit: cover;
+}
+
+/* Editor Interactive Highlight */
+#richEditorCanvas {
+    min-height: 240px;
+    max-height: 420px;
+    overflow-y: auto;
+    outline: none;
+}
+#richEditorCanvas:empty:before {
+    content: attr(data-placeholder);
+    color: #94a3b8;
+    pointer-events: none;
+    display: block;
+}
+#richEditorCanvas .article-figure {
+    cursor: pointer;
+}
+#richEditorCanvas .article-figure:hover {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+#richEditorCanvas .article-figure.selected-figure {
+    box-shadow: 0 0 0 3px #2563eb;
+    border-color: #2563eb;
+}

@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng Thông Tin Điện Tử - Trường THCS Lê Thánh Tông</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        school: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            800: '#1e3a8a',
+                            900: '#172554',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="assets/css/site.css?v=2">
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Dải báo chế độ thử (?backend=local) -->
+    <div id="testModeBar" class="hidden bg-rose-600 text-white text-xs text-center py-1.5 px-3 font-semibold"></div>
+    <!-- Báo chưa cài đặt -->
+    <div id="setupNeededBar" class="hidden bg-amber-400 text-slate-900 text-sm text-center py-3 px-3 font-semibold">Trang chưa được cài đặt dữ liệu. Quản trị viên mở <a href="cai_dat.html" class="underline font-bold">cai_dat.html</a> để cài đặt lần đầu.</div>
+
+    <!-- Top Announcement Bar (Responsive) -->
+    <div class="bg-school-900 text-white text-xs py-2 px-3 sm:px-6 border-b border-white/10">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5 sm:gap-4">
+            <div class="flex items-center space-x-2 w-full sm:w-auto overflow-hidden">
+                <span class="bg-amber-500 text-slate-950 font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider flex-shrink-0">Thông báo</span>
+                <span id="topNoticeText" class="truncate text-blue-100">Chào mừng quý Thầy Cô, Phụ huynh và Học sinh đến với Cổng thông tin điện tử Trường THCS Lê Thánh Tông!</span>
+            </div>
+            <div class="hidden md:flex items-center space-x-4 text-slate-300 flex-shrink-0 text-[11px]">
+                <span><i class="fa-solid fa-location-dot mr-1 text-amber-400"></i><span id="topAddressText">Ấp Gia Canh, Xã Định Quán, TP. Đồng Nai</span></span>
+                <span><i class="fa-solid fa-phone mr-1 text-amber-400"></i><span id="topPhoneText">0251.3851.888</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Header (Fluid & Responsive) -->
+    <header class="bg-white shadow-sm sticky top-0 z-30 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 sm:h-20 gap-2 sm:gap-4">
+                
+                <!-- School Brand / Logo -->
+                <div class="flex items-center space-x-2.5 sm:space-x-3 cursor-pointer min-w-0" onclick="switchView('feed'); resetFilters();">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-school-600 to-school-800 flex items-center justify-center text-white shadow-md shadow-school-500/20 flex-shrink-0">
+                        <i class="fa-solid fa-graduation-cap text-lg sm:text-2xl"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span id="headerSubtitle" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-school-600 block truncate">Cổng Thông Tin & Học Liệu Số</span>
+                        <h1 id="headerSchoolName" class="text-sm sm:text-lg md:text-xl font-extrabold text-slate-900 leading-tight truncate">Trường THCS Lê Thánh Tông</h1>
+                    </div>
+                </div>
+
+                <!-- Search Bar (Desktop) -->
+                <div id="desktopSearchWrapper" class="flex-1 max-w-md hidden lg:block">
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="searchInput"
+                            oninput="handleSearch(this.value)"
+                            placeholder="Tìm kiếm bài viết, thông báo, tên tài liệu..." 
+                            class="w-full pl-10 pr-9 py-2.5 bg-slate-100 border border-transparent rounded-xl text-sm focus:bg-white focus:border-school-500 focus:ring-2 focus:ring-school-200 transition outline-none"
+                        >
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i>
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Action Buttons: Post, Admin Panel, Login/User Profile -->
+                <div class="flex items-center space-x-2 sm:space-x-2.5 flex-shrink-0">
+                    
+                    <!-- Switch View Button (Only for Admin) -->
+                    <button 
+                        id="navAdminBtn"
+                        onclick="toggleAdminView()" 
+                        class="hidden bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-bold px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl shadow-sm flex items-center space-x-1.5 transition text-xs sm:text-sm"
+                    >
+                        <i class="fa-solid fa-sliders"></i>
+                        <span id="navAdminBtnText" class="hidden sm:inline">Quản trị hệ thống</span>
+                    </button>
+
+                    <!-- Create Post Button (Only visible if logged in AND permitted) -->
+                    <button 
+                        id="headerCreatePostBtn"
+                        onclick="openCreatePostModal()" 
+                        class="hidden bg-school-600 hover:bg-school-700 active:scale-95 text-white font-semibold px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl shadow-md shadow-school-600/20 flex items-center space-x-1.5 transition text-xs sm:text-sm"
+                    >
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Đăng bài</span>
+                    </button>
+
+                    <!-- Auth Status Container -->
+                    <div id="authHeaderArea" class="flex items-center">
+                        <!-- Dynamically rendered by renderAuthUI() -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile & Tablet Search Bar -->
+            <div id="mobileSearchWrapper" class="pb-3 lg:hidden">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="mobileSearchInput"
+                        oninput="handleSearch(this.value)"
+                        placeholder="Tìm kiếm bài viết, thông báo, tài liệu..." 
+                        class="w-full pl-9 pr-4 py-2 bg-slate-100 border border-transparent rounded-xl text-xs sm:text-sm focus:bg-white focus:border-school-500 outline-none"
+                    >
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs sm:text-sm"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Banner -->
+    <div class="bg-gradient-to-r from-school-800 via-school-700 to-indigo-900 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
+            <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                <div class="space-y-2.5 max-w-2xl">
+                    <div class="inline-flex flex-wrap items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-medium text-amber-300 border border-white/15">
+                        <i class="fa-solid fa-school"></i>
+                        <span id="heroAddressBadge">Ấp Gia Canh, Xã Định Quán, TP. Đồng Nai</span>
+                    </div>
+                    <h2 id="heroSchoolTitle" class="text-xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                        Trường THCS Lê Thánh Tông — Bảng Tin & Học Liệu Số
+                    </h2>
+                    <p id="heroDescription" class="text-blue-100 text-xs sm:text-sm md:text-base leading-relaxed">
+                        Không gian thông tin chính thức kết nối Ban Giám Hiệu, Giáo viên, Phụ huynh và Học sinh. Cập nhật thông báo, hình ảnh hoạt động và chia sẻ tài liệu học tập trực tuyến.
+                    </p>
+                </div>
+
+                <!-- Quick Stats Cards (Responsive Grid) -->
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-4 w-full lg:w-auto">
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-3.5 text-center min-w-[90px] sm:min-w-[105px]">
+                        <div id="statPosts" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+                        <div class="text-[11px] sm:text-xs text-blue-200 mt-0.5">Bài đăng</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-3.5 text-center min-w-[90px] sm:min-w-[105px]">
+                        <div id="statFiles" class="text-xl sm:text-2xl font-extrabold text-amber-400">0</div>
+                        <div class="text-[11px] sm:text-xs text-blue-200 mt-0.5">Tệp tài liệu</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-3.5 text-center min-w-[90px] sm:min-w-[105px]">
+                        <div id="statImages" class="text-xl sm:text-2xl font-extrabold text-emerald-400">0</div>
+                        <div class="text-[11px] sm:text-xs text-blue-200 mt-0.5">Hình ảnh</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: PUBLIC & TEACHER NEWSFEED          -->
+    <!-- ========================================== -->
+    <main id="feedViewContainer" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
+        
+        <!-- Mobile Horizontal Category Bar (Only shown below lg breakpoint for smooth responsive UX) -->
+        <div class="lg:hidden mb-5 space-y-2.5">
+            <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1" id="mobileCategoryPills">
+                <button onclick="filterCategory('ALL')" data-cat="ALL" class="mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-school-600 text-white shadow-sm transition">
+                    <i class="fa-solid fa-globe mr-1.5"></i>Tất cả
+                </button>
+                <button onclick="filterCategory('Thông báo chung')" data-cat="Thông báo chung" class="mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 transition">
+                    <i class="fa-solid fa-bullhorn text-amber-500 mr-1.5"></i>Thông báo chung
+                </button>
+                <button onclick="filterCategory('Góc học tập')" data-cat="Góc học tập" class="mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 transition">
+                    <i class="fa-solid fa-book-open text-emerald-500 mr-1.5"></i>Góc học tập
+                </button>
+                <button onclick="filterCategory('Hoạt động ngoại khóa')" data-cat="Hoạt động ngoại khóa" class="mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 transition">
+                    <i class="fa-solid fa-people-group text-purple-500 mr-1.5"></i>Ngoại khóa
+                </button>
+                <button onclick="filterCategory('Tài liệu giáo viên')" data-cat="Tài liệu giáo viên" class="mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 transition">
+                    <i class="fa-solid fa-folder-open text-blue-500 mr-1.5"></i>Tài liệu GV
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+            
+            <!-- Left Sidebar: Categories, Filters & School Contact Card -->
+            <aside class="lg:col-span-3 space-y-6 order-2 lg:order-1">
+                
+                <!-- Desktop Category Filter Menu -->
+                <div class="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                    <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider px-2 mb-3 flex items-center">
+                        <i class="fa-solid fa-layer-group text-school-600 mr-2"></i>Danh mục bảng tin
+                    </h3>
+                    <nav class="space-y-1" id="categoryNav">
+                        <button onclick="filterCategory('ALL')" data-cat="ALL" class="cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-school-50 text-school-700 transition">
+                            <span class="flex items-center"><i class="fa-solid fa-globe w-6 text-center mr-2"></i>Tất cả bài viết</span>
+                            <span id="count-ALL" class="bg-school-600 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button onclick="filterCategory('Thông báo chung')" data-cat="Thông báo chung" class="cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                            <span class="flex items-center"><i class="fa-solid fa-bullhorn w-6 text-center mr-2 text-amber-500"></i>Thông báo chung</span>
+                            <span id="count-Thông báo chung" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button onclick="filterCategory('Góc học tập')" data-cat="Góc học tập" class="cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                            <span class="flex items-center"><i class="fa-solid fa-book-open w-6 text-center mr-2 text-emerald-500"></i>Góc học tập</span>
+                            <span id="count-Góc học tập" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button onclick="filterCategory('Hoạt động ngoại khóa')" data-cat="Hoạt động ngoại khóa" class="cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                            <span class="flex items-center"><i class="fa-solid fa-people-group w-6 text-center mr-2 text-purple-500"></i>Hoạt động ngoại khóa</span>
+                            <span id="count-Hoạt động ngoại khóa" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button onclick="filterCategory('Tài liệu giáo viên')" data-cat="Tài liệu giáo viên" class="cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                            <span class="flex items-center"><i class="fa-solid fa-folder-open w-6 text-center mr-2 text-blue-500"></i>Tài liệu giáo viên</span>
+                            <span id="count-Tài liệu giáo viên" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full">0</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- File & Image Filter Quick Toggle -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                    <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider px-2 mb-3 flex items-center">
+                        <i class="fa-solid fa-filter text-school-600 mr-2"></i>Bộ lọc nhanh
+                    </h3>
+                    <div class="space-y-2">
+                        <label class="flex items-center space-x-3 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" id="filterHasFiles" onchange="renderPosts()" class="w-4 h-4 text-school-600 rounded focus:ring-school-500">
+                            <span class="text-sm text-slate-700">Chỉ hiện bài có <strong>File đính kèm</strong></span>
+                        </label>
+                        <label class="flex items-center space-x-3 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" id="filterHasImages" onchange="renderPosts()" class="w-4 h-4 text-school-600 rounded focus:ring-school-500">
+                            <span class="text-sm text-slate-700">Chỉ hiện bài có <strong>Hình ảnh</strong></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- School Contact Card (Updated dynamically from Admin Settings) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
+                    <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center">
+                        <i class="fa-solid fa-circle-info text-school-600 mr-2"></i>Thông tin nhà trường
+                    </h3>
+                    <div class="text-xs text-slate-600 space-y-2.5 leading-relaxed">
+                        <div class="flex items-start space-x-2.5">
+                            <i class="fa-solid fa-school text-school-600 mt-1 w-4 text-center"></i>
+                            <strong id="sidebarSchoolName" class="text-slate-800">Trường THCS Lê Thánh Tông</strong>
+                        </div>
+                        <div class="flex items-start space-x-2.5">
+                            <i class="fa-solid fa-location-dot text-rose-500 mt-1 w-4 text-center"></i>
+                            <span id="sidebarAddress">Ấp Gia Canh, Xã Định Quán, TP. Đồng Nai</span>
+                        </div>
+                        <div class="flex items-center space-x-2.5">
+                            <i class="fa-solid fa-phone text-emerald-600 w-4 text-center"></i>
+                            <span id="sidebarPhone" class="font-semibold text-slate-700">0251.3851.888</span>
+                        </div>
+                        <div class="flex items-center space-x-2.5">
+                            <i class="fa-solid fa-envelope text-amber-500 w-4 text-center"></i>
+                            <span id="sidebarEmail" class="truncate">c2lethanhtong@dongnai.edu.vn</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center Column: Role-based Post Creator Box & Newsfeed -->
+            <section class="lg:col-span-6 space-y-6 order-1 lg:order-2">
+                
+                <!-- Role-Based Composer / Permission Status Box -->
+                <div id="postComposerArea">
+                    <!-- Dynamically rendered based on current user role & permission -->
+                </div>
+
+                <!-- Active Filter Status Bar -->
+                <div id="filterStatusBar" class="hidden bg-school-50 border border-school-200 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm text-school-800">
+                    <span id="filterStatusText">Đang hiển thị danh mục: Tất cả</span>
+                    <button onclick="resetFilters()" class="text-xs font-semibold text-school-600 hover:underline ml-2 flex-shrink-0">Xóa bộ lọc</button>
+                </div>
+
+                <!-- Posts Feed Container -->
+                <div id="postsContainer" class="space-y-6">
+                    <!-- Dynamic posts will be rendered here -->
+                </div>
+
+            </section>
+
+            <!-- Right Sidebar: School Events & Recent Files -->
+            <aside class="lg:col-span-3 space-y-6 order-3">
+                
+                <!-- Upcoming Events Widget -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                    <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-4 flex items-center justify-between">
+                        <span><i class="fa-regular fa-calendar-check text-school-600 mr-2"></i>Lịch công tác & Sự kiện</span>
+                    </h3>
+                    <div id="eventsWidget" class="space-y-4"></div>
+                </div>
+
+                <!-- Recent Shared Files Widget -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                    <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-4 flex items-center">
+                        <i class="fa-solid fa-file-arrow-down text-school-600 mr-2"></i>Tài liệu mới chia sẻ
+                    </h3>
+                    <div id="recentFilesWidget" class="space-y-2.5">
+                        <!-- Dynamically populated from posts -->
+                    </div>
+                </div>
+
+                <!-- Trạng thái dữ liệu -->
+                <div class="bg-slate-200/60 rounded-2xl p-4 text-xs text-slate-500 space-y-2">
+                    <p><i class="fa-solid fa-cloud mr-1 text-school-600"></i><span id="dataStatusText">Đang tải dữ liệu…</span></p>
+                    <button onclick="reloadData()" class="text-school-600 font-semibold hover:underline block">
+                        <i class="fa-solid fa-rotate-right mr-1"></i>Tải lại bản tin mới nhất
+                    </button>
+                </div>
+
+            </aside>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: ADMIN DASHBOARD (TRANG QUẢN TRỊ)   -->
+    <!-- ========================================== -->
+    <section id="adminViewContainer" class="hidden max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full fade-in">
+        
+        <!-- Admin Top Banner -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center space-x-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-xl font-bold shadow-sm flex-shrink-0">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Bảng Điều Khiển Quản Trị Viên</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Quản Trị Hệ Thống Trường Học</h2>
+                    <p class="text-xs text-slate-500">Cấu hình thông tin trường, cấp quyền đăng bài cho giáo viên và kiểm duyệt bảng tin</p>
+                </div>
+            </div>
+            <button onclick="switchView('feed')" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm flex items-center space-x-2 transition">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Quay lại Bảng tin trường</span>
+            </button>
+        </div>
+
+        <!-- Admin Navigation Tabs (Responsive Scrollable) -->
+        <div class="flex space-x-2 overflow-x-auto no-scrollbar mb-6 pb-1">
+            <button onclick="switchAdminTab('settings')" id="adminTabBtn-settings" class="admin-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-school-600 text-white shadow-sm transition flex items-center space-x-2">
+                <i class="fa-solid fa-building-columns"></i>
+                <span>1. Thông tin nhà trường</span>
+            </button>
+            <button onclick="switchAdminTab('teachers')" id="adminTabBtn-teachers" class="admin-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition flex items-center space-x-2">
+                <i class="fa-solid fa-users-gear"></i>
+                <span>2. Phân quyền Giáo viên (<span id="adminTeacherCount">0</span>)</span>
+            </button>
+            <button onclick="switchAdminTab('posts')" id="adminTabBtn-posts" class="admin-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition flex items-center space-x-2">
+                <i class="fa-solid fa-newspaper"></i>
+                <span>3. Quản lý bài đăng (<span id="adminPostCount">0</span>)</span>
+            </button>
+            <button onclick="switchAdminTab('security')" id="adminTabBtn-security" class="admin-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition flex items-center space-x-2">
+                <i class="fa-solid fa-key"></i>
+                <span>4. Bảo mật &amp; Token GitHub</span>
+            </button>
+        </div>
+
+        <!-- ADMIN TAB 1: SCHOOL SETTINGS (CÀI ĐẶT THÔNG TIN TRƯỜNG) -->
+        <div id="adminTabContent-settings" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8 fade-in">
+            <div class="max-w-3xl">
+                <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Cấu hình thông tin nhà trường</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mb-6">Mọi thay đổi tại đây sẽ được cập nhật trực tiếp lên Header, Banner, Thanh bên và Footer của trang web.</p>
+
+                <form onsubmit="saveSchoolSettings(event)" class="space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Tên trường học *</label>
+                            <input type="text" id="settingSchoolName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Khẩu hiệu / Tiêu đề phụ *</label>
+                            <input type="text" id="settingSubtitle" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Địa chỉ nhà trường *</label>
+                        <input type="text" id="settingAddress" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Số điện thoại liên hệ *</label>
+                            <input type="text" id="settingPhone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Hộp thư điện tử (Email) *</label>
+                            <input type="email" id="settingEmail" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Dòng thông báo nổi bật trên đầu trang *</label>
+                        <input type="text" id="settingAnnouncement" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Mô tả giới thiệu trên Banner chính</label>
+                        <textarea id="settingHeroDesc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Lịch công tác &amp; Sự kiện (mỗi dòng một sự kiện)</label>
+                        <textarea id="settingEvents" rows="5" placeholder="20/11/2026 | Lễ Kỷ Niệm Ngày Nhà Giáo Việt Nam | 07:30 - Sân trường" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none"></textarea>
+                        <p class="text-[11px] text-slate-400 mt-1">Cách ghi: <code>ngày/tháng/năm | Tên sự kiện | Giờ - Địa điểm</code>. Trang chỉ hiện các sự kiện từ hôm nay trở đi (tối đa 5).</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs text-slate-400"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Lưu lên kho GitHub — khách xem thấy sau khoảng 1 phút</span>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-school-600 hover:bg-school-700 text-white font-semibold text-sm shadow-md shadow-school-600/20 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Lưu thông số trường học</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 2: TEACHER PERMISSIONS (QUẢN LÝ GIÁO VIÊN & PHÂN QUYỀN) -->
+        <div id="adminTabContent-teachers" class="hidden space-y-6 fade-in">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Add New Teacher Account Form -->
+                <div class="lg:col-span-4 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6 h-fit">
+                    <h3 class="text-base font-bold text-slate-900 mb-1 flex items-center">
+                        <i class="fa-solid fa-user-plus text-school-600 mr-2"></i>Thêm tài khoản Giáo viên
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">Tạo tài khoản mới và thiết lập quyền đăng bài cho giáo viên trong trường.</p>
+
+                    <form onsubmit="addNewTeacher(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Họ và tên Giáo viên *</label>
+                            <input type="text" id="newTeacherName" required placeholder="VD: Cô Lê Thị Mai" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Tổ chuyên môn / Chức vụ *</label>
+                            <input type="text" id="newTeacherDept" required placeholder="VD: Tổ Khoa Học Tự Nhiên" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Tên đăng nhập *</label>
+                                <input type="text" id="newTeacherUsername" required placeholder="VD: gv_mai" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Mật khẩu *</label>
+                                <input type="text" id="newTeacherPassword" required minlength="8" autocomplete="off" placeholder="≥ 8 ký tự" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Vai trò</label>
+                            <select id="newTeacherRole" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500 bg-white">
+                                <option value="teacher">Giáo viên</option>
+                                <option value="admin">Quản trị viên (Ban Giám Hiệu)</option>
+                            </select>
+                        </div>
+                        <div class="pt-1">
+                            <label class="flex items-center space-x-2.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
+                                <input type="checkbox" id="newTeacherCanPost" checked class="w-4 h-4 text-emerald-600 rounded">
+                                <span class="text-xs font-bold text-emerald-900">Cấp quyền được phép đăng bài</span>
+                            </label>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-school-600 hover:bg-school-700 text-white font-semibold text-sm shadow-sm transition">
+                            + Tạo tài khoản giáo viên
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right: Teacher Accounts List & Toggle Permission -->
+                <div class="lg:col-span-8 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Danh sách Tài khoản & Phân quyền đăng bài</h3>
+                            <p class="text-xs text-slate-500">Bật/tắt công tắc để cấp hoặc thu hồi quyền đăng bài của từng giáo viên ngay lập tức.</p>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto -mx-5 sm:mx-0 px-5 sm:px-0">
+                        <table class="w-full text-left border-collapse min-w-[540px]">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                                    <th class="py-3 pr-3">Giáo viên / Tổ bộ môn</th>
+                                    <th class="py-3 px-3">Tài khoản</th>
+                                    <th class="py-3 px-3">Vai trò</th>
+                                    <th class="py-3 px-3 text-center">Quyền đăng bài</th>
+                                    <th class="py-3 pl-3 text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTeachersTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 3: POST MANAGEMENT (QUẢN LÝ BÀI ĐĂNG) -->
+        <div id="adminTabContent-posts" class="hidden bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Kiểm duyệt & Quản lý tất cả bài đăng</h3>
+                    <p class="text-xs text-slate-500">Quản trị viên có thể ghim bài thông báo quan trọng lên đầu hoặc xóa bài viết bất kỳ.</p>
+                </div>
+                <button onclick="openCreatePostModal()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-school-600 text-white text-xs font-semibold hover:bg-school-700 transition">
+                    + Đăng bài mới
+                </button>
+            </div>
+
+            <div class="overflow-x-auto -mx-5 sm:mx-0 px-5 sm:px-0">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                            <th class="py-3 pr-3">Tiêu đề bài viết</th>
+                            <th class="py-3 px-3">Danh mục</th>
+                            <th class="py-3 px-3">Người đăng</th>
+                            <th class="py-3 px-3 text-center">Đính kèm</th>
+                            <th class="py-3 pl-3 text-right">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminPostsTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 4: BẢO MẬT & TOKEN GITHUB -->
+        <div id="adminTabContent-security" class="hidden space-y-6 fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3">
+                    <h3 class="text-base font-bold text-slate-900 flex items-center"><i class="fa-solid fa-rotate text-school-600 mr-2"></i>Thay token khi sắp hết hạn</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Token GitHub (fine-grained) có hạn dùng tối đa 1 năm. Trước khi hết hạn, tạo token mới rồi dán vào đây.
+                        <strong>Mật khẩu của mọi người giữ nguyên.</strong></p>
+                    <p class="text-xs text-slate-500">Token hiện tại: <span id="tokenInfoText" class="font-semibold text-slate-700">—</span></p>
+                    <form onsubmit="replaceToken(event)" class="space-y-3">
+                        <input type="password" id="newTokenInput" required autocomplete="off" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:border-school-500">
+                        <input type="date" id="newTokenExpiry" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500" title="Ngày hết hạn của token (để trang nhắc trước)">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-school-600 hover:bg-school-700 text-white font-semibold text-sm transition">Kiểm tra &amp; lưu token mới</button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow-sm border border-rose-200 p-5 sm:p-6 space-y-3">
+                    <h3 class="text-base font-bold text-rose-700 flex items-center"><i class="fa-solid fa-user-slash mr-2"></i>Thu hồi toàn bộ (khi có người nghỉ hoặc lộ mật khẩu)</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Bước 1: vào GitHub <strong>xóa token cũ</strong> và tạo token mới. Bước 2: dán token mới vào đây.
+                        Trang sẽ tạo khóa mới; <strong>mật khẩu của mọi người khác sẽ được đặt lại</strong> thành mật khẩu tạm (hiện ra để Thầy/Cô gửi riêng cho từng người).
+                        Người đã nghỉ dù còn giữ dữ liệu cũ cũng không ghi được nữa.</p>
+                    <form onsubmit="revokeAll(event)" class="space-y-3">
+                        <input type="password" id="revokeTokenInput" required autocomplete="off" placeholder="Token MỚI: github_pat_..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:border-rose-500">
+                        <input type="date" id="revokeTokenExpiry" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-rose-500">
+                        <input type="password" id="revokeMyPassword" required autocomplete="current-password" placeholder="Mật khẩu hiện tại của Thầy/Cô (để giữ tài khoản của mình)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-rose-500">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">Thu hồi &amp; đặt lại khóa</button>
+                    </form>
+                    <div id="revokeResult" class="hidden"></div>
+                </div>
+            </div>
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 leading-relaxed space-y-1.5">
+                <p><i class="fa-solid fa-circle-info text-school-600 mr-1"></i><strong>Cách bảo mật của trang:</strong> token GitHub được mã hóa bằng mật khẩu (AES-256). Ai không có mật khẩu thì không dùng được token dù xem mã nguồn trang.</p>
+                <p>Quyền "được đăng bài" và vai trò chỉ kiểm soát trên giao diện: người đã có mật khẩu về kỹ thuật vẫn ghi được vào kho. Chỉ cấp tài khoản cho người tin cậy, đặt mật khẩu dài (≥ 8 ký tự, không dùng 123456…).</p>
+                <p>Mọi thay đổi đều nằm trong lịch sử commit của kho GitHub — xóa nhầm vẫn khôi phục được.</p>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Footer (Dynamically synchronized with School Settings) -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-slate-500">
+                <div class="space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-graduation-cap text-school-600 text-base"></i>
+                        <span id="footerSchoolName" class="font-bold text-slate-800 text-sm">Trường THCS Lê Thánh Tông</span>
+                    </div>
+                    <p id="footerAddress"><i class="fa-solid fa-location-dot mr-1.5 text-slate-400"></i>Ấp Gia Canh, Xã Định Quán, TP. Đồng Nai</p>
+                    <p>
+                        <span><i class="fa-solid fa-phone mr-1 text-slate-400"></i><span id="footerPhone">0251.3851.888</span></span>
+                        <span class="mx-2">|</span>
+                        <span><i class="fa-solid fa-envelope mr-1 text-slate-400"></i><span id="footerEmail">c2lethanhtong@dongnai.edu.vn</span></span>
+                    </p>
+                </div>
+                <div class="text-left md:text-right space-y-1">
+                    <p class="font-semibold text-slate-700">Hệ thống Cổng Thông Tin Điện Tử & Học Liệu Trực Tuyến</p>
+                    <p>© <span id="footerYear">2026</span> Bản quyền thuộc về <span id="footerCopyName">Trường THCS Lê Thánh Tông</span>. Tương thích mọi thiết bị di động &amp; máy tính.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: LOGIN & DEMO ROLE SWITCHER        -->
+    <!-- ========================================== -->
+    <div id="loginModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            
+            <div class="px-6 py-4 bg-gradient-to-r from-school-800 to-school-600 text-white flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base">Đăng nhập hệ thống</h3>
+                        <p class="text-[11px] text-blue-100">Dành cho Ban Giám Hiệu & Giáo viên nhà trường</p>
+                    </div>
+                </div>
+                <button onclick="closeLoginModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                    <div id="loginErrorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl font-medium">
+                        Tên đăng nhập hoặc mật khẩu không chính xác!
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Tên đăng nhập *</label>
+                        <div class="relative">
+                            <input type="text" id="loginUsername" required autocomplete="username" placeholder="Nhập tên đăng nhập" class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 outline-none">
+                            <i class="fa-solid fa-user absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Mật khẩu *</label>
+                        <div class="relative">
+                            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Nhập mật khẩu..." class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-school-500 outline-none">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        </div>
+                    </div>
+                    <label class="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="loginRemember" class="w-4 h-4 rounded text-school-600">
+                        <span>Nhớ đăng nhập trên máy này <span class="text-slate-400">(chỉ dùng trên máy riêng của Thầy/Cô)</span></span>
+                    </label>
+                    <button type="submit" id="loginSubmitBtn" class="w-full py-2.5 rounded-xl bg-school-600 hover:bg-school-700 text-white font-bold text-sm shadow-md shadow-school-600/25 transition">
+                        Đăng nhập ngay
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: CREATE NEW POST (ĐĂNG BÀI MỚI)    -->
+    <!-- ========================================== -->
+    <div id="createPostModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden fade-in max-h-[95vh] flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="px-5 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-school-600 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm sm:text-base">Soạn bài viết & Chèn ảnh đa vị trí</h3>
+                        <p class="text-[11px] sm:text-xs text-slate-500">Đăng tải với tư cách: <strong id="modalCurrentAuthorName" class="text-school-700">Giáo viên</strong></p>
+                    </div>
+                </div>
+                <button onclick="closeCreatePostModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable Form) -->
+            <form id="createPostForm" onsubmit="submitNewPost(event)" class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+                
+                <!-- Author (Readonly from Logged-in User) & Category Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Người đăng (Theo tài khoản)</label>
+                        <input 
+                            type="text" 
+                            id="postAuthor" 
+                            readonly
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold outline-none cursor-not-allowed"
+                        >
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Danh mục bài viết *</label>
+                        <select 
+                            id="postCategory" 
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none bg-white"
+                        >
+                            <option value="Thông báo chung">📢 Thông báo chung</option>
+                            <option value="Góc học tập">📚 Góc học tập</option>
+                            <option value="Hoạt động ngoại khóa">🎉 Hoạt động ngoại khóa</option>
+                            <option value="Tài liệu giáo viên">🗂️ Tài liệu giáo viên</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Post Title -->
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Tiêu đề bài viết *</label>
+                    <input 
+                        type="text" 
+                        id="postTitle" 
+                        required
+                        placeholder="Nhập tiêu đề bài viết rõ ràng, ngắn gọn..." 
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-school-500 focus:ring-2 focus:ring-school-200 outline-none"
+                    >
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- RICH CONTENT EDITOR & FLEXIBLE MULTI-IMAGE PLACEMENT      -->
+                <!-- ========================================================= -->
+                <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white shadow-sm">
+                    
+                    <!-- Formatting & Quick Image Placement Toolbar -->
+                    <div class="bg-slate-100 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1">
+                            <button type="button" onclick="execEditorCmd('bold')" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition" title="In đậm">
+                                <i class="fa-solid fa-bold"></i>
+                            </button>
+                            <button type="button" onclick="execEditorCmd('italic')" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs transition" title="In nghiêng">
+                                <i class="fa-solid fa-italic"></i>
+                            </button>
+                            <button type="button" onclick="execEditorCmd('underline')" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs transition" title="Gạch chân">
+                                <i class="fa-solid fa-underline"></i>
+                            </button>
+                            <span class="h-5 w-px bg-slate-300 mx-1"></span>
+                            <button type="button" onclick="insertParagraphAtEnd()" class="px-2.5 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-semibold transition" title="Thêm đoạn văn mới">
+                                <i class="fa-solid fa-paragraph mr-1 text-school-600"></i>+ Đoạn văn
+                            </button>
+                        </div>
+
+                        <!-- Insert Mode Selector for New Images -->
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span class="text-[11px] font-bold text-slate-500 hidden sm:inline">Vị trí khi chèn ảnh:</span>
+                            <select id="defaultInsertPosition" class="px-2.5 py-1.5 rounded-lg border border-school-300 bg-school-50 text-school-800 font-bold text-xs outline-none">
+                                <option value="cursor-center">📍 Tại vị trí con trỏ (Căn giữa)</option>
+                                <option value="cursor-left">◧ Góc trái - Chữ bao quanh (Tại con trỏ)</option>
+                                <option value="cursor-right">◨ Góc phải - Chữ bao quanh (Tại con trỏ)</option>
+                                <option value="top-left">↖ Góc trái mở đầu bài viết</option>
+                                <option value="middle-center"> Center - Giữa bài viết</option>
+                                <option value="bottom-grid">⊞ Cuối bài (Lưới nhiều ảnh)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Floating Contextual Image Toolbar (Appears when clicking an image inside editor) -->
+                    <div id="selectedImageToolbar" class="hidden bg-school-900 text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-school-700 fade-in">
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[11px] font-bold text-amber-300 mr-1"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Đang chọn ảnh:</span>
+                            <button type="button" onclick="updateSelectedFigureAlign('align-left', 'size-md')" class="px-2 py-1 rounded bg-white/10 hover:bg-white/25 font-semibold transition" title="Đặt ảnh nằm góc trái, chữ tự động chảy bao quanh bên phải">
+                                ◧ Góc trái (Chữ bao quanh)
+                            </button>
+                            <button type="button" onclick="updateSelectedFigureAlign('align-center', 'size-lg')" class="px-2 py-1 rounded bg-white/10 hover:bg-white/25 font-semibold transition" title="Đặt ảnh căn giữa bài">
+                                 Center Giữa bài
+                            </button>
+                            <button type="button" onclick="updateSelectedFigureAlign('align-right', 'size-md')" class="px-2 py-1 rounded bg-white/10 hover:bg-white/25 font-semibold transition" title="Đặt ảnh nằm góc phải, chữ tự động chảy bao quanh bên trái">
+                                ◨ Góc phải (Chữ bao quanh)
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] text-blue-200 mr-0.5">Cỡ ảnh:</span>
+                            <button type="button" onclick="updateSelectedFigureSize('size-sm')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-[11px]">Nhỏ 30%</button>
+                            <button type="button" onclick="updateSelectedFigureSize('size-md')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-[11px]">Vừa 50%</button>
+                            <button type="button" onclick="updateSelectedFigureSize('size-lg')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-[11px]">Lớn 75%</button>
+                            <button type="button" onclick="updateSelectedFigureSize('size-full')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-[11px]">100%</button>
+                            <span class="h-4 w-px bg-white/20 mx-1"></span>
+                            <button type="button" onclick="moveSelectedFigure('up')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25" title="Di chuyển ảnh lên đoạn trên">
+                                <i class="fa-solid fa-arrow-up"></i>
+                            </button>
+                            <button type="button" onclick="moveSelectedFigure('down')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25" title="Di chuyển ảnh xuống đoạn dưới">
+                                <i class="fa-solid fa-arrow-down"></i>
+                            </button>
+                            <button type="button" onclick="moveSelectedFigure('bottom')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-[11px]" title="Đưa xuống cuối bài">
+                                Cuối bài
+                            </button>
+                            <button type="button" onclick="removeSelectedFigure()" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold ml-1" title="Xóa ảnh này khỏi bài">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ContentEditable Rich Editor Surface -->
+                    <div 
+                        id="richEditorCanvas" 
+                        contenteditable="true"
+                        class="p-4 rich-article-content bg-white"
+                        data-placeholder="Nhập nội dung bài viết tại đây... Thầy/Cô có thể đặt con trỏ chuột ở bất kỳ vị trí nào để chèn ảnh vào góc trái, góc phải, ở giữa hoặc cuối bài..."
+                        onclick="handleEditorClick(event)"
+                        onkeyup="saveEditorSelection()"
+                        onmouseup="saveEditorSelection()"
+                    ></div>
+
+                    <div class="bg-slate-50 border-t border-slate-200 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span><i class="fa-regular fa-lightbulb text-amber-500 mr-1"></i><strong>Mẹo:</strong> Nhấp chuột trực tiếp vào bất kỳ ảnh nào trong bài để đổi sang <em>Góc trái, Góc phải, Chính giữa</em> hoặc chỉnh kích thước ảnh.</span>
+                    </div>
+                </div>
+
+                <!-- SECTION 1: MULTI-IMAGE TRAY & POSITION PICKER -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-images text-emerald-600 text-lg"></i>
+                                <span class="text-sm font-bold text-slate-800">Kho ảnh bài viết & Chọn vị trí chèn (Hỗ trợ nhiều ảnh)</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Tải lên nhiều ảnh cùng lúc, sau đó nhấn chọn vị trí muốn đặt từng ảnh (Góc trái, Góc phải, Giữa bài, Tại con trỏ, hoặc Gom thành lưới cuối bài).</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition inline-flex items-center space-x-1.5">
+                                <i class="fa-solid fa-upload"></i>
+                                <span>Chọn nhiều ảnh từ máy</span>
+                                <input type="file" id="imageFileInput" accept="image/*" multiple onchange="handleImageFilesSelect(event)" class="hidden">
+                            </label>
+                            <button type="button" id="insertAllGridBtn" onclick="insertAllStagedAsGrid()" class="hidden bg-school-600 hover:bg-school-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm transition">
+                                <i class="fa-solid fa-table-cells-large mr-1"></i>Chèn tất cả thành Lưới ảnh
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input 
+                            type="url" 
+                            id="imageUrlInput" 
+                            placeholder="Hoặc dán đường dẫn URL hình ảnh vào đây (https://...)" 
+                            class="flex-1 px-3 py-2 rounded-xl border border-emerald-200 text-xs bg-white focus:border-emerald-500 outline-none"
+                        >
+                        <button type="button" onclick="addImageFromUrl()" class="bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold px-3 py-2 rounded-xl transition flex-shrink-0">
+                            + Thêm vào kho ảnh
+                        </button>
+                    </div>
+
+                    <!-- Staged Images List with Individual Position Buttons -->
+                    <div id="imagePreviewContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+                </div>
+
+                <!-- SECTION 2: FILE ATTACHMENTS (PDF, DOCX, XLSX, ZIP...) -->
+                <div class="bg-blue-50/60 border border-blue-200/80 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-paperclip text-blue-600 text-lg"></i>
+                                <span class="text-sm font-bold text-slate-800">Tệp tài liệu đính kèm</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Hỗ trợ PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), ZIP... — tối đa <span id="maxFileMBText">50</span> MB mỗi tệp. Video nên đưa lên YouTube rồi dán liên kết vào bài.</p>
+                        </div>
+                        <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition inline-flex items-center space-x-1.5">
+                            <i class="fa-solid fa-file-circle-plus"></i>
+                            <span>Đính kèm tệp</span>
+                            <input type="file" id="attachmentFileInput" multiple onchange="handleAttachmentFilesSelect(event)" class="hidden">
+                        </label>
+                    </div>
+
+                    <!-- Attached Files List Preview -->
+                    <div id="attachmentPreviewContainer" class="hidden space-y-2 pt-1"></div>
+                </div>
+
+                <!-- Modal Footer Buttons -->
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end space-x-3">
+                    <button type="button" onclick="closeCreatePostModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-100 transition">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit" id="submitPostBtn" class="px-6 py-2.5 rounded-xl bg-school-600 hover:bg-school-700 text-white text-xs sm:text-sm font-semibold shadow-md shadow-school-600/25 transition flex items-center space-x-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Đăng bài ngay</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 3: IMAGE LIGHTBOX VIEWER             -->
+    <!-- ========================================== -->
+    <div id="lightboxModal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <button onclick="closeLightbox()" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg transition">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img id="lightboxImage" src="" alt="Phóng to hình ảnh" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center space-x-3 text-xs sm:text-sm fade-in max-w-sm">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toastMessage">Thao tác thành công!</span>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: ĐỔI MẬT KHẨU                        -->
+    <!-- ========================================== -->
+    <div id="passwordModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-gradient-to-r from-school-800 to-school-600 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-key mr-2"></i><span id="passwordModalTitle">Đổi mật khẩu</span></h3>
+                <button onclick="closePasswordModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitPasswordModal(event)" class="p-6 space-y-4">
+                <p id="passwordModalNote" class="text-xs text-slate-500"></p>
+                <div id="passwordOldWrap">
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Mật khẩu hiện tại</label>
+                    <input type="password" id="passwordOld" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Mật khẩu mới (≥ 8 ký tự)</label>
+                    <input type="password" id="passwordNew" required minlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Nhập lại mật khẩu mới</label>
+                    <input type="password" id="passwordNew2" required minlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-school-500">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-school-600 hover:bg-school-700 text-white font-bold text-sm transition">Lưu mật khẩu</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lớp phủ khi đang lưu lên GitHub -->
+    <div id="savingOverlay" class="fixed inset-0 z-[60] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl px-6 py-5 flex items-center space-x-3 max-w-sm">
+            <i class="fa-solid fa-circle-notch fa-spin text-school-600 text-2xl"></i>
+            <span id="savingText" class="text-sm font-semibold text-slate-700">Đang lưu…</span>
+        </div>
+    </div>
+
+    <script src="assets/js/config.js?v=2"></script>
+    <script src="assets/js/khoa.js?v=2"></script>
+    <script src="assets/js/loc_html.js?v=2"></script>
+    <script src="assets/js/kho.js?v=2"></script>
+    <script src="assets/js/khoi_tao.js?v=2"></script>
+    <script src="assets/js/app.js?v=2"></script>
+</body>
+</html>
