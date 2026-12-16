@@ -154,3 +154,8 @@ body {
     box-shadow: 0 0 0 3px #2563eb;
     border-color: #2563eb;
 }
+
+/* Cắt chữ còn 2 / 3 dòng (tóm tắt bài) */
+.kep-2, .kep-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.kep-2 { -webkit-line-clamp: 2; line-clamp: 2; }
+.kep-3 { -webkit-line-clamp: 3; line-clamp: 3; }

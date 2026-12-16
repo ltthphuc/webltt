@@ -164,6 +164,10 @@ async function khoiDong() {
         if (!currentUser) boPhien();
     }
     if (!usersDb) $('setupNeededBar').classList.remove('hidden');
+    const dc = docDiaChi();
+    currentPostId = dc.bai || null;
+    currentCategory = dc.muc || 'ALL';
+    danhDauNutMuc();
     veLaiTatCa();
     nhacTokenHetHan();
 }
@@ -228,7 +232,7 @@ async function luu(message, opt, nhan) {
 // ---------------------------------------------------------------- Giao diện chung
 function applySchoolSettingsToUI() {
     const s = schoolSettings;
-    document.title = `Cổng Thông Tin Điện Tử - ${s.schoolName}`;
+    if (!currentPostId) document.title = `Cổng Thông Tin Điện Tử - ${s.schoolName}`;
     $('topNoticeText').textContent = s.announcement;
     $('topAddressText').textContent = s.address;
     $('topPhoneText').textContent = s.phone;
@@ -324,18 +328,9 @@ function renderAuthUI() {
 
 function renderPostComposerArea() {
     const container = $('postComposerArea');
+    container.classList.toggle('hidden', !currentUser || !!currentPostId);
     if (!currentUser) {
-        container.innerHTML = `
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-school-50 text-school-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-lock text-base"></i></div>
-                    <div>
-                        <h4 class="text-xs sm:text-sm font-bold text-slate-800">Chế độ xem dành cho Học sinh &amp; Phụ huynh</h4>
-                        <p class="text-[11px] sm:text-xs text-slate-500">Chỉ Giáo viên được Ban Giám Hiệu phân quyền mới có thể đăng bài và tải lên tài liệu.</p>
-                    </div>
-                </div>
-                <button onclick="openLoginModal()" class="self-end sm:self-auto px-3.5 py-2 rounded-xl bg-school-50 hover:bg-school-100 text-school-700 font-semibold text-xs flex-shrink-0 transition">Đăng nhập Giáo viên →</button>
-            </div>`;
+        container.innerHTML = '';
     } else if (!canCurrentUserPost()) {
         container.innerHTML = `
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center space-x-3">
@@ -754,12 +749,141 @@ function thanBai(post) {
         <p class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i>Đang tải toàn bộ nội dung…</p>`;
 }
 
+// ---------------------------------------------------------------- Điều hướng
+// Địa chỉ: (trống) = trang chủ theo chuyên mục · #muc/<chuyên mục> = danh sách 1 chuyên mục
+//          #bai/<mã bài> = xem toàn bộ bài. Nút Back của trình duyệt/điện thoại cũng quay về được.
+let currentPostId = null;
+let listScroll = 0;          // vị trí cuộn của trang danh sách trước khi mở bài
+let moTuTrong = false;       // bài được mở từ trong trang (thì "Quay lại" = history.back)
+
+function docDiaChi() {
+    let h = location.hash.slice(1);
+    try { h = decodeURIComponent(h); } catch (e) { /* để nguyên */ }
+    if (h.startsWith('bai/')) return { bai: h.slice(4) };
+    if (h.startsWith('muc/') && CATS.includes(h.slice(4))) return { muc: h.slice(4) };
+    return {};
+}
+function hashCuaMuc(cat) { return cat && cat !== 'ALL' ? '#muc/' + encodeURIComponent(cat) : ''; }
+function diToi(hash) {
+    if ((location.hash || '') === hash) { apDungDiaChi(); return; }
+    if (hash) location.hash = hash;                 // sự kiện hashchange sẽ vẽ lại
+    else { history.pushState(null, '', location.pathname + location.search); apDungDiaChi(); }
+}
+function apDungDiaChi() {
+    const d = docDiaChi();
+    if (currentView === 'admin') {
+        currentView = 'feed';
+        $('feedViewContainer').classList.remove('hidden');
+        $('adminViewContainer').classList.add('hidden');
+        renderAuthUI();
+    }
+    const dangXemBai = !!currentPostId;
+    currentPostId = d.bai || null;
+    if (!d.bai) {
+        const cat = d.muc || 'ALL';
+        if (cat !== currentCategory) { currentCategory = cat; shownCount = CFG.postsPerPage; }
+        danhDauNutMuc();
+    }
+    renderPosts();
+    if (currentPostId) cuonToiNoiDung();
+    else if (dangXemBai) window.scrollTo(0, listScroll);
+}
+window.addEventListener('hashchange', apDungDiaChi);
+
+function cuonToiNoiDung() {
+    const el = $('postsContainer');
+    const header = document.querySelector('header');
+    const y = el.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0) - 12;
+    window.scrollTo(0, Math.max(0, y));
+}
+function openPost(id) {
+    if (!currentPostId) listScroll = window.scrollY;
+    moTuTrong = true;
+    diToi('#bai/' + encodeURIComponent(id));
+}
+function backFromPost() {
+    if (moTuTrong && history.length > 1) { moTuTrong = false; history.back(); return; }
+    moTuTrong = false;
+    diToi(hashCuaMuc(currentCategory));
+}
+function danhDauNutMuc() {
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.className = btn.getAttribute('data-cat') === currentCategory
+            ? 'cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-school-50 text-school-700 transition'
+            : 'cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
+    });
+    document.querySelectorAll('.mob-cat-btn').forEach(btn => {
+        btn.className = btn.getAttribute('data-cat') === currentCategory
+            ? 'mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-school-600 text-white shadow-sm transition'
+            : 'mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 transition';
+    });
+}
+
+// ---------------------------------------------------------------- Mảnh giao diện dùng chung
+const CAT_ICON = {
+    'Thông báo chung': 'fa-bullhorn text-amber-500',
+    'Góc học tập': 'fa-book-open text-emerald-500',
+    'Hoạt động ngoại khóa': 'fa-people-group text-purple-500',
+    'Tài liệu giáo viên': 'fa-folder-open text-blue-500'
+};
+function moiNhat(ds) { return ds.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
+function ngayNgan(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('vi-VN'); }
+function tomTat(post, n) {
+    const s = String(post.excerpt || post.text || '').replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s;
+}
+function anhBia(post, cls) {
+    if (!post.cover) return `<div class="${cls} bg-gradient-to-br from-school-100 to-school-200 text-school-600 flex items-center justify-center"><i class="fa-solid ${(CAT_ICON[post.category] || 'fa-newspaper').split(' ')[0]} text-2xl opacity-60"></i></div>`;
+    return `<img src="${escapeHtml(urlTep(post.cover, post.createdAt))}" alt="" loading="lazy" class="${cls} object-cover">`;
+}
+function dauBai(post) {
+    const files = (post.attachments || []).length;
+    return `<span><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(thoiGian(post.createdAt))}</span>
+        ${post.author ? `<span class="truncate"><i class="fa-regular fa-user mr-1"></i>${escapeHtml(post.author)}</span>` : ''}
+        ${post.imageCount ? `<span><i class="fa-regular fa-image mr-1"></i>${post.imageCount}</span>` : ''}
+        ${files ? `<span><i class="fa-solid fa-paperclip mr-1"></i>${files}</span>` : ''}`;
+}
+function nutGhim(post) {
+    return post.pinned ? '<span class="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 mr-1.5 align-middle"><i class="fa-solid fa-thumbtack mr-1"></i>Ghim</span>' : '';
+}
+// Thẻ bài dạng hàng (danh sách chuyên mục / kết quả tìm kiếm)
+function theBai(post) {
+    return `
+        <article onclick="openPost('${escapeHtml(post.id)}')" class="post-card group bg-white rounded-2xl shadow-sm border ${post.pinned ? 'border-amber-300' : 'border-slate-200/80'} hover:border-school-400 hover:shadow-md transition cursor-pointer overflow-hidden flex fade-in">
+            ${anhBia(post, 'w-28 sm:w-44 flex-shrink-0 self-stretch min-h-[7rem]')}
+            <div class="p-3.5 sm:p-4 min-w-0 flex-1">
+                <span class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getCategoryStyle(post.category)}">${escapeHtml(post.category)}</span>
+                <h3 class="mt-1.5 font-bold text-slate-900 text-sm sm:text-base leading-snug group-hover:text-school-700 kep-2">${nutGhim(post)}${escapeHtml(post.title)}</h3>
+                <p class="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed kep-2">${escapeHtml(tomTat(post, 220))}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">${dauBai(post)}</div>
+            </div>
+        </article>`;
+}
+function hopTrong(tieuDe, moTa, nut) {
+    return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-3">
+            <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl"><i class="fa-regular fa-folder-open"></i></div>
+            <h3 class="font-bold text-slate-700 text-base">${tieuDe}</h3>
+            ${moTa ? `<p class="text-xs text-slate-500 max-w-sm mx-auto">${moTa}</p>` : ''}
+            ${nut || ''}
+        </div>`;
+}
+
+// ---------------------------------------------------------------- Vẽ bảng tin
 function renderPosts() {
-    const container = $('postsContainer');
+    const xemBai = !!currentPostId;
+    if (!xemBai) document.title = `Cổng Thông Tin Điện Tử - ${schoolSettings.schoolName || ''}`;
+    $('postComposerArea').classList.toggle('hidden', xemBai || !currentUser);
+    if (xemBai) { $('filterStatusBar').classList.add('hidden'); renderArticle(); return; }
+
     const onlyHasFiles = $('filterHasFiles').checked;
     const onlyHasImages = $('filterHasImages').checked;
     const q = boDau(currentSearchQuery.trim().toLowerCase());
-
+    if (currentCategory === 'ALL' && !q && !onlyHasFiles && !onlyHasImages) {
+        $('filterStatusBar').classList.add('hidden');
+        renderHome();
+        return;
+    }
     const filtered = sapXepBai(posts.filter(post => {
         const matchCategory = currentCategory === 'ALL' || post.category === currentCategory;
         const matchSearch = !q || [post.title, post.text, post.author, ...(post.attachments || []).map(f => f.name)]
@@ -768,80 +892,180 @@ function renderPosts() {
         const matchImages = !onlyHasImages || post.imageCount > 0;
         return matchCategory && matchSearch && matchFiles && matchImages;
     }));
+    renderList(filtered, !!(q || onlyHasFiles || onlyHasImages));
+}
 
+// Trang chủ: lần lượt từng chuyên mục — 1 bài mới nhất (tiêu đề + tóm tắt) + vài bài gần đây
+function renderHome() {
+    const container = $('postsContainer');
+    if (!posts.length) { container.innerHTML = hopTrong('Chưa có bài viết nào', 'Bài viết của nhà trường sẽ hiện ở đây.'); return; }
+    const SO_GAN_DAY = 4;
+    const ghim = moiNhat(posts.filter(p => p.pinned));
+    let html = '';
+    if (ghim.length) {
+        html += `
+        <section class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 sm:p-4 fade-in">
+            <h2 class="text-xs font-bold text-amber-800 uppercase tracking-wider mb-2 flex items-center"><i class="fa-solid fa-thumbtack mr-2"></i>Thông báo quan trọng</h2>
+            <ul class="space-y-1.5">${ghim.map(p => `
+                <li><button onclick="openPost('${escapeHtml(p.id)}')" class="w-full text-left flex items-start gap-2 text-sm text-slate-800 hover:text-school-700">
+                    <i class="fa-solid fa-angle-right text-amber-500 mt-1 text-xs"></i>
+                    <span class="flex-1 font-semibold leading-snug">${escapeHtml(p.title)}</span>
+                    <span class="text-[11px] text-slate-400 flex-shrink-0 mt-0.5">${escapeHtml(ngayNgan(p.createdAt))}</span>
+                </button></li>`).join('')}</ul>
+        </section>`;
+    }
+    CATS.forEach(cat => {
+        const ds = moiNhat(posts.filter(p => p.category === cat));
+        if (!ds.length) return;
+        const [dau, ...con] = ds;
+        const ganDay = con.slice(0, SO_GAN_DAY);
+        html += `
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden fade-in" data-home-cat="${escapeHtml(cat)}">
+            <div class="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-100">
+                <h2 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center">
+                    <i class="fa-solid ${CAT_ICON[cat] || 'fa-newspaper'} mr-2"></i>${escapeHtml(cat)}
+                    <span class="ml-2 text-[11px] font-semibold text-slate-400">(${ds.length})</span>
+                </h2>
+                <button onclick="filterCategory('${escapeHtml(cat)}')" class="text-xs font-semibold text-school-600 hover:text-school-800 flex-shrink-0">Xem tất cả <i class="fa-solid fa-angle-right ml-0.5"></i></button>
+            </div>
+            <div onclick="openPost('${escapeHtml(dau.id)}')" class="group p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:gap-4 cursor-pointer hover:bg-slate-50/70 transition">
+                ${anhBia(dau, dau.cover ? 'w-full sm:w-56 h-44 sm:h-36 rounded-xl flex-shrink-0 border border-slate-200'
+                                        : 'hidden sm:flex sm:w-56 sm:h-36 rounded-xl flex-shrink-0 border border-slate-200')}
+                <div class="min-w-0 flex-1">
+                    <h3 class="font-bold text-slate-900 text-base sm:text-lg leading-snug group-hover:text-school-700">${nutGhim(dau)}${escapeHtml(dau.title)}</h3>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">${dauBai(dau)}</div>
+                    <p class="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed kep-3">${escapeHtml(tomTat(dau, 300))}</p>
+                    <span class="inline-block mt-2 text-xs font-semibold text-school-600 group-hover:underline">Đọc tiếp →</span>
+                </div>
+            </div>
+            ${ganDay.length ? `
+            <ul class="border-t border-slate-100 divide-y divide-slate-100">${ganDay.map(p => `
+                <li><button onclick="openPost('${escapeHtml(p.id)}')" class="w-full text-left px-4 sm:px-5 py-2.5 flex items-start gap-2 hover:bg-slate-50 transition group">
+                    <i class="fa-solid fa-circle text-[5px] text-school-500 mt-2"></i>
+                    <span class="flex-1 text-xs sm:text-sm text-slate-700 group-hover:text-school-700 leading-snug">${nutGhim(p)}${escapeHtml(p.title)}</span>
+                    <span class="text-[11px] text-slate-400 flex-shrink-0 mt-0.5">${escapeHtml(ngayNgan(p.createdAt))}</span>
+                </button></li>`).join('')}</ul>` : ''}
+        </section>`;
+    });
+    // Bài thuộc chuyên mục cũ không còn trong danh sách
+    const khac = moiNhat(posts.filter(p => !CATS.includes(p.category)));
+    if (khac.length) {
+        html += `<section class="space-y-3"><h2 class="font-extrabold text-slate-900 text-sm px-1">Bài khác</h2>${khac.slice(0, 5).map(theBai).join('')}</section>`;
+    }
+    container.innerHTML = html;
+}
+
+// Danh sách 1 chuyên mục / kết quả tìm kiếm, lọc
+function renderList(filtered, dangLoc) {
+    const container = $('postsContainer');
     const statusBar = $('filterStatusBar');
-    if (currentCategory !== 'ALL' || q || onlyHasFiles || onlyHasImages) {
+    if (dangLoc) {
         statusBar.classList.remove('hidden');
         $('filterStatusText').innerHTML = `Tìm thấy <strong>${filtered.length}</strong> bài viết phù hợp.`;
     } else statusBar.classList.add('hidden');
 
-    if (filtered.length === 0) {
-        container.innerHTML = `
-            <div class="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-3">
-                <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl"><i class="fa-regular fa-folder-open"></i></div>
-                <h3 class="font-bold text-slate-700 text-base">${posts.length ? 'Không tìm thấy bài viết nào' : 'Chưa có bài viết nào'}</h3>
-                ${posts.length ? `<p class="text-xs text-slate-500 max-w-sm mx-auto">Thử thay đổi từ khóa tìm kiếm hoặc chọn danh mục khác.</p>
-                <button onclick="resetFilters()" class="mt-2 px-4 py-2 rounded-xl bg-school-50 text-school-600 text-xs font-semibold hover:bg-school-100 transition">Xem tất cả bài viết</button>` : ''}
-            </div>`;
+    const tieuDe = `
+        <div class="flex items-center justify-between gap-2">
+            <button onclick="resetFilters()" class="inline-flex items-center text-xs sm:text-sm font-semibold text-slate-600 hover:text-school-700 bg-white border border-slate-200 hover:border-school-300 rounded-xl px-3 py-2 transition">
+                <i class="fa-solid fa-arrow-left mr-1.5"></i>Trang chủ</button>
+            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base truncate">
+                ${currentCategory === 'ALL' ? 'Tất cả bài viết' : `<i class="fa-solid ${CAT_ICON[currentCategory] || 'fa-newspaper'} mr-1.5"></i>${escapeHtml(currentCategory)}`}</h2>
+        </div>`;
+    if (!filtered.length) {
+        container.innerHTML = tieuDe + hopTrong('Không tìm thấy bài viết nào', 'Thử thay đổi từ khóa tìm kiếm hoặc chọn chuyên mục khác.',
+            '<button onclick="resetFilters()" class="mt-2 px-4 py-2 rounded-xl bg-school-50 text-school-600 text-xs font-semibold hover:bg-school-100 transition">Về trang chủ</button>');
         return;
     }
-
     const hien = filtered.slice(0, shownCount);
-    container.innerHTML = hien.map(post => {
-        const catStyle = getCategoryStyle(post.category);
-        const canDelete = currentUser && (currentUser.role === 'admin' || currentUser.username === post.authorUsername);
-        let attachmentsHtml = '';
-        if (post.attachments && post.attachments.length) {
-            attachmentsHtml = `
-                <div class="mt-4 bg-slate-50 border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 space-y-2">
-                    <div class="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center"><i class="fa-solid fa-paperclip mr-1.5 text-school-600"></i>Tệp đính kèm (${post.attachments.length})</div>
-                    <div class="space-y-2">${post.attachments.map(file => {
-                        const cfg = getFileBadgeConfig(file.ext);
-                        return `
-                        <div class="flex items-center justify-between bg-white border border-slate-200 hover:border-school-400 rounded-xl p-2.5 transition group gap-2">
-                            <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
-                                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border ${cfg.color} flex items-center justify-center flex-shrink-0 text-base sm:text-lg"><i class="fa-solid ${cfg.icon}"></i></div>
-                                <div class="min-w-0">
-                                    <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate group-hover:text-school-600 transition">${escapeHtml(file.name)}</div>
-                                    <div class="flex items-center space-x-2 mt-0.5"><span class="text-[10px] font-bold px-1.5 rounded ${cfg.badge}">${cfg.label}</span><span class="text-[11px] text-slate-400">${escapeHtml(file.size)}</span></div>
-                                </div>
-                            </div>
-                            <a href="${escapeHtml(urlTep(file.path, post.createdAt))}" download="${escapeHtml(file.name)}" target="_blank" rel="noopener"
-                               class="flex-shrink-0 bg-school-50 hover:bg-school-600 text-school-700 hover:text-white text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center space-x-1.5" title="Tải tệp xuống máy">
-                                <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Tải xuống</span></a>
-                        </div>`;
-                    }).join('')}</div>
-                </div>`;
-        }
-        return `
-            <article class="bg-white rounded-2xl shadow-sm border ${post.pinned ? 'border-amber-300 ring-1 ring-amber-200/60' : 'border-slate-200/80'} overflow-hidden fade-in">
-                ${post.pinned ? `<div class="bg-amber-50/90 border-b border-amber-200/80 px-4 py-1.5 text-[11px] font-bold text-amber-800 flex items-center space-x-1.5"><i class="fa-solid fa-thumbtack text-amber-600"></i><span>Thông báo ghim quan trọng từ Nhà trường</span></div>` : ''}
-                <div class="p-4 sm:p-5 pb-3 flex items-start justify-between gap-3">
-                    <div class="flex items-center space-x-3 min-w-0">
-                        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-school-500 to-school-700 text-white font-bold text-sm sm:text-base flex items-center justify-center shadow-sm flex-shrink-0">${escapeHtml((post.author || '?').charAt(0).toUpperCase())}</div>
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                <h4 class="font-bold text-slate-900 text-xs sm:text-sm truncate">${escapeHtml(post.author)}</h4>
-                                <span class="text-[10px] sm:text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${catStyle}">${escapeHtml(post.category)}</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 mt-0.5" title="${escapeHtml(new Date(post.createdAt).toLocaleString('vi-VN'))}"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(thoiGian(post.createdAt))}${post.department ? ' · ' + escapeHtml(post.department) : ''}</p>
-                        </div>
-                    </div>
-                    ${canDelete ? `<button onclick="deletePost('${post.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition text-xs flex-shrink-0" title="Xóa bài viết"><i class="fa-regular fa-trash-can"></i></button>` : ''}
-                </div>
-                <div class="px-4 sm:px-5 pb-5">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-2 leading-snug">${escapeHtml(post.title)}</h3>
-                    <div data-post-body="${escapeHtml(post.id)}">${thanBai(post)}</div>
-                    ${attachmentsHtml}
-                </div>
-            </article>`;
-    }).join('') + (filtered.length > hien.length ? `
+    container.innerHTML = tieuDe + `<div class="space-y-3">${hien.map(theBai).join('')}</div>` + (filtered.length > hien.length ? `
         <div class="text-center"><button onclick="showMorePosts()" class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700 transition">
             Xem thêm bài (còn ${filtered.length - hien.length})</button></div>` : '');
-
-    hien.forEach(p => { if (!postCache[p.id]) taiNoiDungBai(p.id); });
 }
 function showMorePosts() { shownCount += CFG.postsPerPage; renderPosts(); }
+
+// Xem toàn bộ 1 bài
+function renderArticle() {
+    const container = $('postsContainer');
+    const post = posts.find(p => p.id === currentPostId);
+    const nutVe = (cls) => `<button onclick="backFromPost()" class="${cls} inline-flex items-center font-semibold text-school-700 bg-school-50 hover:bg-school-100 border border-school-200 rounded-xl transition">
+        <i class="fa-solid fa-arrow-left mr-2"></i>Quay lại</button>`;
+    if (!post) {
+        container.innerHTML = `<div class="space-y-4">${nutVe('px-3.5 py-2 text-sm')}
+            ${hopTrong('Không tìm thấy bài viết', 'Bài có thể đã bị xóa hoặc đường dẫn chưa đúng.')}</div>`;
+        return;
+    }
+    const canDelete = currentUser && (currentUser.role === 'admin' || currentUser.username === post.authorUsername);
+    let attachmentsHtml = '';
+    if (post.attachments && post.attachments.length) {
+        attachmentsHtml = `
+            <div class="mt-6 bg-slate-50 border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 space-y-2">
+                <div class="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center"><i class="fa-solid fa-paperclip mr-1.5 text-school-600"></i>Tệp đính kèm (${post.attachments.length})</div>
+                <div class="space-y-2">${post.attachments.map(file => {
+                    const cfg = getFileBadgeConfig(file.ext);
+                    return `
+                    <div class="flex items-center justify-between bg-white border border-slate-200 hover:border-school-400 rounded-xl p-2.5 transition group gap-2">
+                        <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border ${cfg.color} flex items-center justify-center flex-shrink-0 text-base sm:text-lg"><i class="fa-solid ${cfg.icon}"></i></div>
+                            <div class="min-w-0">
+                                <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate group-hover:text-school-600 transition">${escapeHtml(file.name)}</div>
+                                <div class="flex items-center space-x-2 mt-0.5"><span class="text-[10px] font-bold px-1.5 rounded ${cfg.badge}">${cfg.label}</span><span class="text-[11px] text-slate-400">${escapeHtml(file.size)}</span></div>
+                            </div>
+                        </div>
+                        <a href="${escapeHtml(urlTep(file.path, post.createdAt))}" download="${escapeHtml(file.name)}" target="_blank" rel="noopener"
+                           class="flex-shrink-0 bg-school-50 hover:bg-school-600 text-school-700 hover:text-white text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center space-x-1.5" title="Tải tệp xuống máy">
+                            <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Tải xuống</span></a>
+                    </div>`;
+                }).join('')}</div>
+            </div>`;
+    }
+    const cungMuc = moiNhat(posts.filter(p => p.category === post.category && p.id !== post.id)).slice(0, 4);
+    container.innerHTML = `
+        <div class="space-y-4 fade-in">
+            <div class="flex items-center justify-between gap-2">
+                ${nutVe('px-3.5 py-2 text-sm')}
+                <div class="flex items-center gap-1.5">
+                    <button onclick="saoChepLienKet()" class="text-xs font-semibold text-slate-600 hover:text-school-700 bg-white border border-slate-200 rounded-xl px-3 py-2 transition" title="Sao chép đường dẫn bài để gửi qua Zalo, Messenger…"><i class="fa-solid fa-link mr-1"></i><span class="hidden sm:inline">Sao chép liên kết</span></button>
+                    ${canDelete ? `<button onclick="deletePost('${escapeHtml(post.id)}')" class="text-xs font-semibold text-rose-600 bg-white border border-rose-200 hover:bg-rose-50 rounded-xl px-3 py-2 transition" title="Xóa bài viết"><i class="fa-regular fa-trash-can"></i><span class="hidden sm:inline ml-1">Xóa</span></button>` : ''}
+                </div>
+            </div>
+            <article class="bg-white rounded-2xl shadow-sm border ${post.pinned ? 'border-amber-300' : 'border-slate-200/80'} p-4 sm:p-7" data-article="${escapeHtml(post.id)}">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="filterCategory('${escapeHtml(post.category)}')" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${getCategoryStyle(post.category)} hover:underline">${escapeHtml(post.category)}</button>
+                    ${post.pinned ? '<span class="text-[11px] font-bold text-amber-700"><i class="fa-solid fa-thumbtack mr-1"></i>Thông báo ghim</span>' : ''}
+                </div>
+                <h1 class="mt-3 text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">${escapeHtml(post.title)}</h1>
+                <div class="mt-3 pb-4 border-b border-slate-100 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-school-500 to-school-700 text-white font-bold flex items-center justify-center flex-shrink-0">${escapeHtml((post.author || '?').charAt(0).toUpperCase())}</div>
+                    <div class="min-w-0 text-xs">
+                        <div class="font-bold text-slate-800 truncate">${escapeHtml(post.author || '')}${post.department ? ` <span class="font-normal text-slate-500">· ${escapeHtml(post.department)}</span>` : ''}</div>
+                        <div class="text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(new Date(post.createdAt).toLocaleString('vi-VN'))}</div>
+                    </div>
+                </div>
+                <div class="mt-4" data-post-body="${escapeHtml(post.id)}">${thanBai(post)}</div>
+                ${attachmentsHtml}
+            </article>
+            <div class="flex justify-center">${nutVe('px-5 py-2.5 text-sm')}</div>
+            ${cungMuc.length ? `
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <h2 class="px-4 sm:px-5 py-3 border-b border-slate-100 font-bold text-slate-800 text-sm">Bài khác trong “${escapeHtml(post.category)}”</h2>
+                <ul class="divide-y divide-slate-100">${cungMuc.map(p => `
+                    <li><button onclick="openPost('${escapeHtml(p.id)}')" class="w-full text-left px-4 sm:px-5 py-2.5 flex items-start gap-2 hover:bg-slate-50 transition group">
+                        <i class="fa-solid fa-circle text-[5px] text-school-500 mt-2"></i>
+                        <span class="flex-1 text-xs sm:text-sm text-slate-700 group-hover:text-school-700">${escapeHtml(p.title)}</span>
+                        <span class="text-[11px] text-slate-400 flex-shrink-0 mt-0.5">${escapeHtml(ngayNgan(p.createdAt))}</span>
+                    </button></li>`).join('')}</ul>
+            </section>` : ''}
+        </div>
+        <button onclick="backFromPost()" class="lg:hidden fixed left-4 bottom-5 z-40 w-12 h-12 rounded-full bg-school-600 text-white shadow-lg shadow-school-600/30 flex items-center justify-center" title="Quay lại"><i class="fa-solid fa-arrow-left"></i></button>`;
+    document.title = post.title + ' - ' + (schoolSettings.schoolName || 'Cổng thông tin');
+    if (!postCache[post.id]) taiNoiDungBai(post.id);
+}
+function saoChepLienKet() {
+    const url = location.href;
+    const xong = () => showToast('Đã sao chép liên kết bài viết.');
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(xong, () => prompt('Sao chép liên kết:', url));
+    else prompt('Sao chép liên kết:', url);
+}
 
 function updateSidebarStats() {
     let totalFiles = 0, totalImages = 0;
@@ -875,22 +1099,16 @@ function updateSidebarStats() {
 }
 
 function filterCategory(category) {
-    currentCategory = category;
     shownCount = CFG.postsPerPage;
-    document.querySelectorAll('.cat-btn').forEach(btn => {
-        btn.className = btn.getAttribute('data-cat') === category
-            ? 'cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-school-50 text-school-700 transition'
-            : 'cat-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
-    });
-    document.querySelectorAll('.mob-cat-btn').forEach(btn => {
-        btn.className = btn.getAttribute('data-cat') === category
-            ? 'mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-school-600 text-white shadow-sm transition'
-            : 'mob-cat-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 transition';
-    });
-    renderPosts();
+    moTuTrong = false;
+    diToi(hashCuaMuc(category));
 }
 function handleSearch(value) {
     currentSearchQuery = value;
+    if (currentPostId && value.trim()) {
+        currentPostId = null;
+        history.replaceState(null, '', location.pathname + location.search + hashCuaMuc(currentCategory));
+    }
     shownCount = CFG.postsPerPage;
     $('clearSearchBtn').classList.toggle('hidden', !value.trim());
     renderPosts();
@@ -919,7 +1137,7 @@ async function deletePost(postId) {
         sua: { [F.posts]: db => { db.posts = db.posts.filter(p => p.id !== postId); return db; } },
         xoa: [post.file].concat(post.media || [])
     });
-    if (ok) { delete postCache[postId]; updateSidebarStats(); renderPosts(); if (currentView === 'admin') renderAdminDashboard(); showToast('Đã xóa bài viết.'); }
+    if (ok) { delete postCache[postId]; updateSidebarStats(); if (currentPostId === postId) backFromPost(); else renderPosts(); if (currentView === 'admin') renderAdminDashboard(); showToast('Đã xóa bài viết.'); }
 }
 
 // ---------------------------------------------------------------- Phóng to ảnh
