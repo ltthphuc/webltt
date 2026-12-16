@@ -10,7 +10,7 @@
       phone: '0251.3851.888',
       email: 'c2lethanhtong@dongnai.edu.vn',
       announcement: 'Chào mừng quý Thầy Cô, Phụ huynh và các em Học sinh đến với Cổng thông tin điện tử Trường THCS Lê Thánh Tông!',
-      heroDesc: 'Không gian thông tin chính thức kết nối Ban Giám Hiệu, Giáo viên, Phụ huynh và Học sinh Trường THCS Lê Thánh Tông. Cập nhật thông báo, hình ảnh hoạt động và chia sẻ tài liệu học tập trực tuyến.',
+      heroDesc: 'Không gian thông tin chính thức kết nối Ban Giám Hiệu, Giáo viên, Phụ huynh và Học sinh. Cập nhật thông báo, hình ảnh hoạt động và chia sẻ tài liệu học tập trực tuyến.',
       events: []
     };
   }

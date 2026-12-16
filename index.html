@@ -34,7 +34,7 @@
             }
         }
     </script>
-    <link rel="stylesheet" href="assets/css/site.css?v=4">
+    <link rel="stylesheet" href="assets/css/site.css?v=6">
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -136,36 +136,49 @@
         </div>
     </header>
 
-    <!-- Hero Banner -->
-    <div class="bg-gradient-to-r from-school-800 via-school-700 to-indigo-900 text-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
-            <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                <div class="space-y-2.5 max-w-2xl">
-                    <div class="inline-flex flex-wrap items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-medium text-amber-300 border border-white/15">
-                        <i class="fa-solid fa-school"></i>
-                        <span id="heroAddressBadge">Ấp Gia Canh, Xã Định Quán, TP. Đồng Nai</span>
+    <!-- Khung giới thiệu (ẩn khi đang xem 1 bài) -->
+    <div id="heroBanner" class="hero-banner relative overflow-hidden text-white">
+        <div class="hero-blob hero-blob-1"></div>
+        <div class="hero-blob hero-blob-2"></div>
+        <i class="fa-solid fa-graduation-cap hero-mark" aria-hidden="true"></i>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+            <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-10">
+                <div class="space-y-3 sm:space-y-4 max-w-2xl">
+                    <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold text-amber-200 border border-white/15">
+                        <i class="fa-regular fa-calendar"></i><span id="heroToday">Hôm nay</span>
                     </div>
-                    <h2 id="heroSchoolTitle" class="text-xl sm:text-3xl font-extrabold tracking-tight leading-snug">
-                        Trường THCS Lê Thánh Tông — Bảng Tin & Học Liệu Số
+                    <h2 class="text-[1.65rem] leading-tight sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight">
+                        Bảng tin <span class="hero-accent">&amp; Học liệu số</span>
                     </h2>
-                    <p id="heroDescription" class="text-blue-100 text-xs sm:text-sm md:text-base leading-relaxed">
-                        Không gian thông tin chính thức kết nối Ban Giám Hiệu, Giáo viên, Phụ huynh và Học sinh. Cập nhật thông báo, hình ảnh hoạt động và chia sẻ tài liệu học tập trực tuyến.
+                    <p id="heroDescription" class="text-blue-100/90 text-sm md:text-base leading-relaxed max-w-xl">
+                        Cập nhật thông báo, hình ảnh hoạt động và chia sẻ tài liệu học tập trực tuyến.
                     </p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button onclick="filterCategory('Thông báo chung')" class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 transition">
+                            <i class="fa-solid fa-bullhorn"></i>Thông báo mới
+                        </button>
+                        <button onclick="filterCategory('Góc học tập')" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition">
+                            <i class="fa-solid fa-book-open"></i>Góc học tập
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Quick Stats Cards (Responsive Grid) -->
-                <div class="grid grid-cols-3 gap-2.5 sm:gap-4 w-full lg:w-auto">
-                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-3.5 text-center min-w-[90px] sm:min-w-[105px]">
-                        <div id="statPosts" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
-                        <div class="text-[11px] sm:text-xs text-blue-200 mt-0.5">Bài đăng</div>
+                <!-- Số liệu nhanh -->
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3 w-full lg:w-auto">
+                    <div class="hero-stat">
+                        <div class="hero-stat-icon bg-sky-400/20 text-sky-200"><i class="fa-solid fa-newspaper"></i></div>
+                        <div id="statPosts" class="text-2xl sm:text-3xl font-extrabold text-white">0</div>
+                        <div class="text-[11px] sm:text-xs text-blue-200">Bài đăng</div>
                     </div>
-                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-3.5 text-center min-w-[90px] sm:min-w-[105px]">
-                        <div id="statFiles" class="text-xl sm:text-2xl font-extrabold text-amber-400">0</div>
-                        <div class="text-[11px] sm:text-xs text-blue-200 mt-0.5">Tệp tài liệu</div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-icon bg-amber-400/20 text-amber-300"><i class="fa-solid fa-paperclip"></i></div>
+                        <div id="statFiles" class="text-2xl sm:text-3xl font-extrabold text-amber-300">0</div>
+                        <div class="text-[11px] sm:text-xs text-blue-200">Tệp tài liệu</div>
                     </div>
-                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-3.5 text-center min-w-[90px] sm:min-w-[105px]">
-                        <div id="statImages" class="text-xl sm:text-2xl font-extrabold text-emerald-400">0</div>
-                        <div class="text-[11px] sm:text-xs text-blue-200 mt-0.5">Hình ảnh</div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-icon bg-emerald-400/20 text-emerald-300"><i class="fa-solid fa-images"></i></div>
+                        <div id="statImages" class="text-2xl sm:text-3xl font-extrabold text-emerald-300">0</div>
+                        <div class="text-[11px] sm:text-xs text-blue-200">Hình ảnh</div>
                     </div>
                 </div>
             </div>
@@ -933,11 +946,11 @@
         </div>
     </div>
 
-    <script src="assets/js/config.js?v=4"></script>
-    <script src="assets/js/khoa.js?v=4"></script>
-    <script src="assets/js/loc_html.js?v=4"></script>
-    <script src="assets/js/kho.js?v=4"></script>
-    <script src="assets/js/khoi_tao.js?v=4"></script>
-    <script src="assets/js/app.js?v=4"></script>
+    <script src="assets/js/config.js?v=6"></script>
+    <script src="assets/js/khoa.js?v=6"></script>
+    <script src="assets/js/loc_html.js?v=6"></script>
+    <script src="assets/js/kho.js?v=6"></script>
+    <script src="assets/js/khoi_tao.js?v=6"></script>
+    <script src="assets/js/app.js?v=6"></script>
 </body>
 </html>

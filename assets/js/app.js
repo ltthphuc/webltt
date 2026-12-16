@@ -230,6 +230,11 @@ async function luu(message, opt, nhan) {
 }
 
 // ---------------------------------------------------------------- Giao diện chung
+function homNay() {
+    const d = new Date();
+    const thu = d.getDay() === 0 ? 'Chủ nhật' : 'Thứ ' + ['', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][d.getDay()];
+    return `${thu}, ngày ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+}
 function applySchoolSettingsToUI() {
     const s = schoolSettings;
     if (!currentPostId) document.title = `Cổng Thông Tin Điện Tử - ${s.schoolName}`;
@@ -238,8 +243,7 @@ function applySchoolSettingsToUI() {
     $('topPhoneText').textContent = s.phone;
     $('headerSchoolName').textContent = s.schoolName;
     $('headerSubtitle').textContent = s.subtitle;
-    $('heroAddressBadge').textContent = s.address;
-    $('heroSchoolTitle').textContent = `${s.schoolName} — Bảng Tin & Học Liệu Số`;
+    $('heroToday').textContent = homNay();
     $('heroDescription').textContent = s.heroDesc;
     $('sidebarSchoolName').textContent = s.schoolName;
     $('sidebarAddress').textContent = s.address;
@@ -303,8 +307,8 @@ function renderAuthUI() {
 
     if (!currentUser) {
         authArea.innerHTML = `
-            <button onclick="openLoginModal()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm flex items-center space-x-1.5 transition shadow-sm">
-                <i class="fa-solid fa-right-to-bracket"></i><span>Đăng nhập GV</span>
+            <button onclick="openLoginModal()" title="Đăng nhập dành cho Giáo viên" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold w-10 h-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-xl text-sm flex items-center justify-center space-x-1.5 transition shadow-sm">
+                <i class="fa-solid fa-right-to-bracket"></i><span class="hidden sm:inline">Đăng nhập GV</span>
             </button>`;
         return;
     }
@@ -874,6 +878,7 @@ function renderPosts() {
     const xemBai = !!currentPostId;
     if (!xemBai) document.title = `Cổng Thông Tin Điện Tử - ${schoolSettings.schoolName || ''}`;
     $('postComposerArea').classList.toggle('hidden', xemBai || !currentUser);
+    $('heroBanner').classList.toggle('hidden', xemBai);
     if (xemBai) { $('filterStatusBar').classList.add('hidden'); renderArticle(); return; }
 
     const onlyHasFiles = $('filterHasFiles').checked;

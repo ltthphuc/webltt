@@ -159,3 +159,33 @@ body {
 .kep-2, .kep-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .kep-2 { -webkit-line-clamp: 2; line-clamp: 2; }
 .kep-3 { -webkit-line-clamp: 3; line-clamp: 3; }
+
+/* Khung giới thiệu đầu trang */
+.hero-banner {
+    background:
+        radial-gradient(circle at 12% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
+        linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 48%, #312e81 100%);
+}
+.hero-blob { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: .45; pointer-events: none; }
+.hero-blob-1 { width: 22rem; height: 22rem; right: -6rem; top: -8rem; background: #6366f1; }
+.hero-blob-2 { width: 16rem; height: 16rem; left: 35%; bottom: -10rem; background: #f59e0b; opacity: .18; }
+.hero-mark {
+    position: absolute; right: 2%; bottom: -2.5rem; font-size: 13rem; line-height: 1;
+    color: rgba(255, 255, 255, 0.05); transform: rotate(-12deg); pointer-events: none;
+}
+.hero-accent {
+    background: linear-gradient(90deg, #fcd34d, #fbbf24 40%, #fb923c);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    white-space: nowrap;
+}
+.hero-stat {
+    background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px); border-radius: 1.1rem; padding: .85rem .75rem; text-align: center;
+    min-width: 6.5rem; transition: transform .2s ease, background .2s ease;
+}
+.hero-stat:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.14); }
+.hero-stat-icon {
+    width: 2rem; height: 2rem; border-radius: .7rem; margin: 0 auto .4rem;
+    display: flex; align-items: center; justify-content: center; font-size: .85rem;
+}
+@media (max-width: 639px) { .hero-mark { font-size: 8rem; bottom: auto; top: 1rem; } .hero-stat { min-width: 0; padding: .65rem .5rem; } }
