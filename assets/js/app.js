@@ -176,7 +176,6 @@ function baoLoiTai(e) {
     $('postsContainer').innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-sm text-rose-700">
         <b>Không tải được dữ liệu:</b> ${escapeHtml(e.message)}<br>
         <button onclick="location.reload()" class="mt-3 px-4 py-2 rounded-xl bg-white border border-rose-300 font-semibold">Thử lại</button></div>`;
-    $('dataStatusText').textContent = 'Lỗi tải dữ liệu';
 }
 
 async function reloadData() {
@@ -197,8 +196,6 @@ function veLaiTatCa() {
     updateSidebarStats();
     renderPosts();
     if (currentView === 'admin') renderAdminDashboard();
-    const nguon = kho.loai === 'local' ? 'kho thử trong trình duyệt' : (kho.coToken() ? 'kho GitHub (trực tiếp)' : 'GitHub Pages');
-    $('dataStatusText').textContent = `Dữ liệu tải lúc ${lastLoaded ? lastLoaded.toLocaleTimeString('vi-VN') : '—'} từ ${nguon}. Bài mới đăng có thể cần khoảng 1 phút để hiện với mọi người.`;
 }
 
 async function xoaKhoThu() {
